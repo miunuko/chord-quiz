@@ -509,6 +509,8 @@
         font-size:.62rem;
       }
       .kb.deco{ pointer-events:none; }
+      /* コード名クイズの見るだけの鍵盤：押しても音は鳴らず、スクロールも邪魔しない */
+      .kb.kb-view-only{ pointer-events:none; }
       .kb.deco .key-white{ height:64px; }
       .kb.deco .key-black{ height:38px; }
 
@@ -1166,6 +1168,23 @@
           </button>
         </div>
 
+        <h3 class="section-label">コード名クイズの鍵盤</h3>
+        <p class="setting-desc">「コード名から当てる」の問題画面に、見るだけの鍵盤を出すかどうかだよ。押しても音は鳴らないし、正解の音も光らないよ</p>
+        <div class="option-list" id="opt-name-keyboard">
+          <button type="button" class="opt-btn mode-btn" data-name-kb="show">
+            <span class="opt-text">
+              <span class="opt-name">表示する</span>
+              <span class="opt-desc">コード名の下に音名つきの鍵盤を出すよ。音の並びを確かめながら考えられるよ</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn mode-btn" data-name-kb="hide">
+            <span class="opt-text">
+              <span class="opt-name">表示しない</span>
+              <span class="opt-desc">鍵盤は出さず、コード名だけを見て答えるよ</span>
+            </span>
+          </button>
+        </div>
+
         <div class="settings-back-zone">
           <button type="button" class="btn-sub" id="btn-settings-back">もどる</button>
         </div>
@@ -1547,17 +1566,18 @@
 
       /* ================= 設定保存（ベストスコアとは別キー） ================= */
       var SETTINGS_KEY = "four-chord-quiz-settings-v1";
-      var DEFAULT_SETTINGS = { playLimit: "unlimited", playMode: "withSingles", refTone: "cfOnly", spellingJudge: "strict", chordNameQuiz: "off" };
+      var DEFAULT_SETTINGS = { playLimit: "unlimited", playMode: "withSingles", refTone: "cfOnly", spellingJudge: "strict", chordNameQuiz: "off", nameKeyboard: "show" };
       var VALID_LIMITS = ["unlimited", 1, 3, 5];
       var VALID_MODES = ["withSingles", "chordOnly", "singleButtons"];
       var VALID_REF_TONES = ["cfOnly", "all", "none"];
       var VALID_SPELLINGS = ["strict", "pitchOnly"];
       var VALID_CHORD_NAME = ["off", "on"];
-      var settingsMemory = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz };
+      var VALID_NAME_KEYBOARD = ["show", "hide"];
+      var settingsMemory = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz, nameKeyboard: DEFAULT_SETTINGS.nameKeyboard };
       /* ゲーム開始時に読み込んで固定するスナップショット */
-      var gameSettings = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz };
+      var gameSettings = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz, nameKeyboard: DEFAULT_SETTINGS.nameKeyboard };
       function snapshotSettings(){
-        return { playLimit: settingsMemory.playLimit, playMode: settingsMemory.playMode, refTone: settingsMemory.refTone, spellingJudge: settingsMemory.spellingJudge, chordNameQuiz: settingsMemory.chordNameQuiz };
+        return { playLimit: settingsMemory.playLimit, playMode: settingsMemory.playMode, refTone: settingsMemory.refTone, spellingJudge: settingsMemory.spellingJudge, chordNameQuiz: settingsMemory.chordNameQuiz, nameKeyboard: settingsMemory.nameKeyboard };
       }
       function loadSettings(){
         try {
@@ -1569,6 +1589,7 @@
             if (VALID_REF_TONES.indexOf(parsed.refTone) >= 0) settingsMemory.refTone = parsed.refTone;
             if (VALID_SPELLINGS.indexOf(parsed.spellingJudge) >= 0) settingsMemory.spellingJudge = parsed.spellingJudge;
             if (VALID_CHORD_NAME.indexOf(parsed.chordNameQuiz) >= 0) settingsMemory.chordNameQuiz = parsed.chordNameQuiz;
+            if (VALID_NAME_KEYBOARD.indexOf(parsed.nameKeyboard) >= 0) settingsMemory.nameKeyboard = parsed.nameKeyboard;
           }
         } catch (e) { /* 不正値・読み込み失敗時は既定値のままメモリ保持で継続 */ }
         /* 保存値の移行：旧「単音つき」(withSingles) は新「単音つき」に、
@@ -2198,9 +2219,11 @@
         state.playsLeft = state.playsUnlimited ? 0 : gameSettings.playLimit;
         updateQuizHeader();
         var isNameQuiz = state.kind === "name";
-        /* コード名から当てる：コード名だけを大きく出し、答える前は音を出さない。
-           試聴・単発ボタン・鍵盤・基準音は出さず、激ムズも効かせない
-           （buildChordNameZone 側の isHardGame で止める）。回答ボタンは元々無音 */
+        /* コード名から当てる：コード名を大きく出し、答える前は音を出さない。
+           試聴・単発ボタン・基準音は出さず、激ムズも効かせない
+           （buildChordNameZone 側の isHardGame で止める）。回答ボタンは元々無音。
+           鍵盤だけは設定「コード名クイズの鍵盤」で、見るだけ（無音・正解ハイライトなし）
+           の確認用として出せる */
         el.chordQuestionZone.hidden = !isNameQuiz;
         el.questionChordName.textContent = isNameQuiz
           ? chordName(state.current.root, state.current.type) : "";
@@ -2209,9 +2232,16 @@
           if (el.quizSingleZone) el.quizSingleZone.hidden = true;
           el.quizSingleRow.innerHTML = "";
           quizSingleChordBtn = null;
-          el.quizKb.classList.add("kb-hidden");
-          el.quizKb.innerHTML = "";
-          if (el.quizKbCaption) el.quizKbCaption.classList.add("kb-hidden");
+          var showNameKb = gameSettings.nameKeyboard === "show";
+          el.quizKb.classList.toggle("kb-hidden", !showNameKb);
+          el.quizKb.classList.toggle("kb-view-only", showNameKb);
+          if (el.quizKbCaption){
+            el.quizKbCaption.classList.toggle("kb-hidden", !showNameKb);
+            if (showNameKb) el.quizKbCaption.textContent = "見るだけの鍵盤だよ。音の並びを確かめてね";
+          }
+          /* playable:false なので押しても音は鳴らず、highlights も渡さないので答えは見えない */
+          if (showNameKb) buildKeyboard(el.quizKb, { playable:false, labels:true });
+          else el.quizKb.innerHTML = "";
           if (el.refToneZone) el.refToneZone.hidden = true;
         } else {
           /* 聴き方モードで問題画面の再生まわりを出し分ける：
@@ -2235,6 +2265,7 @@
           var refMode = gameSettings.refTone;
           var showKb = refMode === "all";
           var showRef = refMode === "cfOnly";
+          el.quizKb.classList.remove("kb-view-only");
           el.quizKb.classList.toggle("kb-hidden", !showKb);
           if (el.quizKbCaption){
             el.quizKbCaption.classList.toggle("kb-hidden", !showKb);
@@ -2795,6 +2826,9 @@
         document.querySelectorAll("#opt-chord-name .opt-btn").forEach(function(b){
           b.classList.toggle("selected", b.dataset.chord === settingsMemory.chordNameQuiz);
         });
+        document.querySelectorAll("#opt-name-keyboard .opt-btn").forEach(function(b){
+          b.classList.toggle("selected", b.dataset.nameKb === settingsMemory.nameKeyboard);
+        });
       }
       document.getElementById("btn-settings").addEventListener("click", function(){
         renderSettingsUI();
@@ -2841,6 +2875,15 @@
         if (!btn) return;
         if (VALID_CHORD_NAME.indexOf(btn.dataset.chord) < 0) return;
         settingsMemory.chordNameQuiz = btn.dataset.chord;
+        saveSettings();
+        renderSettingsUI();
+      });
+
+      document.getElementById("opt-name-keyboard").addEventListener("click", function(e){
+        var btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        if (VALID_NAME_KEYBOARD.indexOf(btn.dataset.nameKb) < 0) return;
+        settingsMemory.nameKeyboard = btn.dataset.nameKb;
         saveSettings();
         renderSettingsUI();
       });
