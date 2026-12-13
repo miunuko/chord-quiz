@@ -1153,6 +1153,46 @@
         from{ opacity:0; transform:translateY(8px); }
         to{ opacity:1; transform:none; }
       }
+      /* 正解の豪華版：バッジの後ろの光・バッジを流れる光・コード名の輝き */
+      .verdict{ position:relative; }
+      .fx-halo{
+        position:absolute;
+        left:50%; top:50%;
+        width:220px; height:220px;
+        margin:-110px 0 0 -110px;
+        border-radius:50%;
+        background:radial-gradient(circle, rgba(250,234,175,.95) 0%, rgba(240,204,130,.55) 38%, rgba(240,204,130,0) 70%);
+        pointer-events:none;
+        z-index:0;
+        animation:fx-halo .9s ease-out both;
+      }
+      @keyframes fx-halo{
+        0%{ opacity:0; transform:scale(.3); }
+        25%{ opacity:1; }
+        100%{ opacity:0; transform:scale(1.5); }
+      }
+      .verdict-badge{ position:relative; z-index:1; overflow:hidden; }
+      .verdict-badge.fx-badge-shine::after{
+        content:"";
+        position:absolute;
+        top:0; bottom:0;
+        left:-60%;
+        width:45%;
+        background:linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.9), rgba(255,255,255,0));
+        pointer-events:none;
+        animation:fx-badge-shine .8s ease-out .35s both;
+      }
+      @keyframes fx-badge-shine{
+        from{ transform:translateX(0); }
+        to{ transform:translateX(420%); }
+      }
+      .answer-name.fx-name-glow{ animation:fx-rise .3s ease-out .08s both, fx-name-glow 1.4s ease-out .3s both; }
+      @keyframes fx-name-glow{
+        0%{ text-shadow:0 0 0 rgba(240,204,130,0); }
+        30%{ text-shadow:0 0 18px rgba(240,204,130,.95), 0 0 4px rgba(255,255,255,.9); }
+        100%{ text-shadow:0 0 0 rgba(240,204,130,0); }
+      }
+
       /* ヘッダーの点数・連続正解 */
       .stat-pill{ position:relative; }
       .stat-pill.fx-pill-pop{ animation:fx-pill-pop .4s cubic-bezier(.3,1.6,.5,1) both; }
@@ -1213,10 +1253,14 @@
         .fx-pop-big,
         .fx-settle,
         .fx-rise,
+        .answer-name.fx-name-glow,
         .new-best.show.fx-pop-big{ animation:fx-fade .18s ease-out both !important; }
+        @keyframes fx-halo-rm{ 0%{ opacity:0; } 30%{ opacity:.8; } 100%{ opacity:0; } }
         .key-white.fx-lit::after,
         .key-black.fx-lit::after{ animation:fx-lit var(--fx-lit-dur, .55s) linear both !important; }
         .play-btn.fx-hint::before{ display:none; }
+        .fx-halo{ animation:fx-halo-rm .9s ease-out both !important; }
+        .verdict-badge.fx-badge-shine::after{ display:none; }
         .btn-main.fx-cta::after{ display:none; }
         .mode-btn:active .mb-arrow{ transform:none; }
       }
@@ -3375,6 +3419,74 @@
         window.requestAnimationFrame(step);
       }
       function fxStopCount(node){ if (node && node.id) fxCountTokens[node.id] = (fxCountTokens[node.id] || 0) + 1; }
+      /* 光の輪が広がる（衝撃波） */
+      function fxShock(target, color){
+        if (!target || !fxCanAnimate()) return;
+        var r = target.getBoundingClientRect();
+        if (!r.width) return;
+        var size = Math.max(r.width, r.height);
+        var ring = document.createElement("span");
+        ring.className = "fx-bit";
+        ring.style.width = ring.style.height = size + "px";
+        ring.style.borderRadius = "50%";
+        ring.style.border = "4px solid " + (color || "#F0CC82");
+        fxGetLayer().appendChild(ring);
+        var x = r.left + r.width / 2 - size / 2, y = r.top + r.height / 2 - size / 2;
+        var anim = ring.animate([
+          { transform:"translate(" + x + "px," + y + "px) scale(.5)", opacity:.9 },
+          { transform:"translate(" + x + "px," + y + "px) scale(2.3)", opacity:0 }
+        ], { duration:700, easing:"cubic-bezier(.2,.7,.3,1)", fill:"forwards" });
+        anim.onfinish = function(){ ring.remove(); };
+      }
+      /* 小さな星がきらきら降る（バッジのまわり） */
+      function fxSparkleRain(target, count){
+        if (!target || !fxCanAnimate()) return;
+        var r = target.getBoundingClientRect();
+        if (!r.width) return;
+        var layer = fxGetLayer();
+        var w = window.innerWidth;
+        for (var i = 0; i < count; i++){
+          var size = 7 + Math.floor(Math.random() * 7);
+          var bit = fxMakeBit("star", FX_COLORS[i % FX_COLORS.length], size);
+          layer.appendChild(bit);
+          var x = Math.max(8, Math.min(w - 20, r.left + r.width / 2 + (Math.random() - 0.5) * Math.min(w, 340)));
+          var y0 = r.top - 40 - Math.random() * 60;
+          var y1 = r.bottom + 90 + Math.random() * 120;
+          var anim = bit.animate([
+            { transform:"translate(" + x + "px," + y0 + "px) scale(.3) rotate(0deg)", opacity:0 },
+            { transform:"translate(" + x + "px," + (y0 + 30) + "px) scale(1) rotate(60deg)", opacity:1, offset:.2 },
+            { transform:"translate(" + (x + (Math.random() - 0.5) * 30) + "px," + y1 + "px) scale(.6) rotate(200deg)", opacity:0 }
+          ], { duration:1100 + Math.random() * 500, delay:250 + Math.random() * 450, easing:"cubic-bezier(.3,.4,.6,1)", fill:"both" });
+          (function(node){ anim.onfinish = function(){ node.remove(); }; })(bit);
+        }
+      }
+      /* 正解の瞬間：光・輪・二段のはじけ・きらきら・鍵から音符。
+         連続正解が伸びるほど少しずつ多くなる */
+      function fxCelebrateCorrect(badge, streak){
+        var verdictBox = badge.parentNode;
+        var old = verdictBox.querySelector(".fx-halo");
+        if (old) old.remove();
+        var halo = document.createElement("span");
+        halo.className = "fx-halo";
+        halo.setAttribute("aria-hidden", "true");
+        verdictBox.insertBefore(halo, badge);
+        setTimeout(function(){ halo.remove(); }, 1000);
+        fxReplay(badge, "fx-badge-shine");
+        fxReplay(el.answerName, "fx-name-glow");
+        if (!fxCanAnimate()) return;
+        var more = 1 + Math.min(streak || 1, 5) * 0.12;
+        setTimeout(function(){ fxShock(badge, "#F0CC82"); }, 90);
+        setTimeout(function(){ fxBurst(badge, Math.round(16 * more), 92); }, 140);
+        setTimeout(function(){ fxShock(badge, "#ECAFC1"); }, 330);
+        setTimeout(function(){ fxBurst(badge, Math.round(12 * more), 135); }, 380);
+        fxSparkleRain(badge, Math.round(12 * more));
+        var keys = Array.prototype.slice.call(el.answerKb.querySelectorAll(".key-correct")).sort(function(a, b){
+          return Number(a.dataset.midi) - Number(b.dataset.midi);
+        });
+        keys.forEach(function(k, i){
+          setTimeout(function(){ fxNoteFrom(k, FX_COLORS[(i + 1) % FX_COLORS.length]); }, 300 + i * 110);
+        });
+      }
       /* ヘッダーに「+100」がふわっと出て消える */
       function fxGain(pill, text){
         if (!pill || !fxCanAnimate()) return;
@@ -3471,12 +3583,16 @@
       function fxAnswerShown(info){
         var reduce = fxReduced();
         var badge = el.verdict;
-        badge.classList.remove("fx-pop-big", "fx-settle");
+        badge.classList.remove("fx-pop-big", "fx-settle", "fx-badge-shine");
         void badge.offsetWidth;
         badge.classList.add(info.ok ? "fx-pop-big" : "fx-settle");
         fxReplay(el.verdictNote, "fx-rise");
-        el.answerName.style.animationDelay = ".08s";
-        fxReplay(el.answerName, "fx-rise");
+        el.answerName.style.animationDelay = "";
+        el.answerName.classList.remove("fx-rise");
+        if (!info.ok){
+          el.answerName.style.animationDelay = ".08s";
+          fxReplay(el.answerName, "fx-rise");
+        }
         if (!info.ok){
           el.answerNotes.style.animationDelay = ".14s";
           fxReplay(el.answerNotes, "fx-rise");
@@ -3505,7 +3621,7 @@
         });
         ordered.forEach(function(k, i){
           setTimeout(function(){
-            fxLightKey(el.answerKb, k.dataset.midi, "rgba(96,146,199,.38)", 700);
+            fxLightKey(el.answerKb, k.dataset.midi, info.ok ? "rgba(240,204,130,.9)" : "rgba(96,146,199,.38)", info.ok ? 900 : 700);
           }, 260 + i * 90);
         });
         /* 点数は前の値から数え上げ、増えた分を小さく出す */
@@ -3522,8 +3638,9 @@
         if (info.ok && info.streak >= 2 && !reduce){
           setTimeout(function(){ fxOnce(streakPill, "fx-pill-pop", 450); }, 260);
         }
+        el.answerName.classList.remove("fx-name-glow");
         if (info.ok){
-          setTimeout(function(){ fxBurst(badge, 12, 72); }, 140);
+          fxCelebrateCorrect(badge, info.streak);
           /* 連続正解の節目（3・5・7・10問）はもう一回はじける */
           if (info.streak === 3 || info.streak === 5 || info.streak === 7 || info.streak === 10){
             setTimeout(function(){ fxBurst(streakPill, 10, 50); }, 420);
