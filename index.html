@@ -1,0 +1,2934 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>和音クイズ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --green:#86C26C;
+        --sky:#9FC4D6;
+        --pink:#ECAFC1;
+        --blue:#6092C7;
+        --peach:#F0CBC3;
+        --lyellow:#FAEAAF;
+        --yellow:#F0CC82;
+        --gray:#CFD2D7;
+        --mint:#95BFAB;
+        --purple:#978BB9;
+        --ink:#4A4A55;
+        --ink-soft:#83838F;
+        --line:#E4E6EA;
+        --white:#FFFFFF;
+      }
+      *{ box-sizing:border-box; }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0;
+        background:var(--white);
+        color:var(--ink);
+        font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+        -webkit-tap-highlight-color:transparent;
+      }
+      button{
+        font-family:inherit;
+        color:inherit;
+        touch-action:manipulation;
+        cursor:pointer;
+      }
+      .wrap{
+        max-width:480px;
+        margin:0 auto;
+        padding:20px 16px 40px;
+      }
+      .screen{ display:none; }
+      .screen.active{ display:block; }
+
+      /* ---------- 共通 ---------- */
+      .btn-main{
+        display:block;
+        width:100%;
+        min-height:56px;
+        border-radius:999px;
+        border:2.5px solid var(--yellow);
+        background:var(--lyellow);
+        font-size:1.15rem;
+        font-weight:800;
+        letter-spacing:.04em;
+        padding:12px 20px;
+        transition:transform .08s ease, background .15s ease;
+      }
+      .btn-main:active{ transform:scale(.98); }
+      .btn-main:disabled{
+        background:#F4F4F6;
+        border-color:var(--line);
+        color:#B9B9C2;
+      }
+      .btn-sub{
+        display:block;
+        width:100%;
+        min-height:52px;
+        border-radius:999px;
+        border:2.5px solid var(--gray);
+        background:var(--white);
+        font-size:1.05rem;
+        font-weight:700;
+        padding:10px 20px;
+      }
+      .btn-sub:active{ transform:scale(.98); }
+
+      /* ---------- スタート画面 ---------- */
+      .title-block{ text-align:center; margin-top:10px; }
+      .title-block h1{
+        font-size:2.3rem;
+        font-weight:800;
+        margin:0;
+        letter-spacing:.03em;
+      }
+      .title-block h1 .t-num{ color:var(--blue); }
+      .title-block h1 .t-wa{ color:#D98A4B; }
+      /* 「コード名から当てる」がスマホ幅で折り返さない大きさ */
+      #level-kind-title{ font-size:clamp(1.6rem, 7.5vw, 2.1rem); white-space:nowrap; }
+      .title-sub{
+        margin:8px 0 0;
+        color:var(--ink-soft);
+        font-size:.95rem;
+        font-weight:500;
+      }
+      .deco-stars{ display:flex; justify-content:center; gap:14px; margin-top:10px; }
+      .deco-kb{
+        margin:22px auto 4px;
+        max-width:340px;
+      }
+      .section-label{
+        font-size:1rem;
+        font-weight:800;
+        margin:26px 0 10px;
+        display:flex;
+        align-items:center;
+        gap:8px;
+      }
+      .section-label::before{
+        content:"";
+        width:10px; height:10px;
+        border-radius:50%;
+        background:var(--pink);
+        flex:none;
+      }
+      .level-list{ display:flex; flex-direction:column; gap:10px; }
+      .level-btn{
+        display:flex;
+        align-items:center;
+        gap:12px;
+        width:100%;
+        min-height:60px;
+        text-align:left;
+        background:var(--white);
+        border:2.5px solid var(--line);
+        border-radius:16px;
+        padding:10px 14px;
+        transition:border-color .15s ease, background .15s ease;
+      }
+      .level-btn .lv-dot{
+        width:16px; height:16px;
+        border-radius:50%;
+        flex:none;
+        border:2px solid rgba(0,0,0,.06);
+      }
+      .level-btn .lv-name{ font-size:1.1rem; font-weight:800; flex:none; }
+      .level-btn .lv-desc{ font-size:.82rem; color:var(--ink-soft); font-weight:500; line-height:1.45; }
+      .level-btn.selected[data-level="easy"]{ border-color:var(--green); background:#F2F9EE; }
+      .level-btn.selected[data-level="normal"]{ border-color:var(--sky); background:#F0F7FA; }
+      .level-btn.selected[data-level="hard"]{ border-color:var(--purple); background:#F4F2F9; }
+
+      /* ---------- モード選択 ---------- */
+      .mode-list{ display:flex; flex-direction:column; gap:12px; }
+      .mode-btn{
+        display:block;
+        width:100%;
+        text-align:left;
+        background:var(--white);
+        border:2.5px solid var(--line);
+        border-radius:18px;
+        padding:16px 16px 14px;
+        transition:border-color .15s ease, background .15s ease, transform .08s ease;
+      }
+      .mode-btn:active{ transform:scale(.98); }
+      .mode-btn[data-kind="ear"]{ border-color:var(--sky); }
+      .mode-btn[data-kind="ear"]:active{ background:#F0F7FA; }
+      .mode-btn[data-kind="name"]{ border-color:var(--peach); }
+      .mode-btn[data-kind="name"]:active{ background:#FDF3F0; }
+      .mode-btn .mb-head{ display:flex; align-items:center; gap:10px; }
+      .mode-btn .mb-dot{ width:16px; height:16px; border-radius:50%; flex:none; border:2px solid rgba(0,0,0,.06); }
+      .mode-btn .mb-name{ font-size:1.35rem; font-weight:800; letter-spacing:.02em; }
+      .mode-btn .mb-arrow{ margin-left:auto; font-size:1.2rem; font-weight:800; color:var(--ink-soft); }
+      .mode-btn .mb-desc{ display:block; margin-top:6px; font-size:.85rem; color:var(--ink-soft); font-weight:500; line-height:1.5; }
+      .mode-btn .mb-examples{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+      .mode-btn .mb-ex{
+        background:#F6F6F8;
+        border-radius:8px;
+        padding:3px 10px;
+        font-size:.95rem;
+        font-weight:800;
+      }
+      .back-zone{ margin-top:14px; }
+      .mode-badge{
+        display:inline-flex;
+        align-items:center;
+        gap:7px;
+        font-size:.85rem;
+        font-weight:800;
+        border-radius:999px;
+        padding:5px 14px;
+        margin-bottom:10px;
+        background:#F6F6F8;
+        color:var(--ink);
+      }
+      .mode-badge .mbadge-dot{ width:10px; height:10px; border-radius:50%; flex:none; }
+      .result-mode{
+        text-align:center;
+        font-weight:800;
+        color:var(--ink-soft);
+        margin:10px 0 0;
+        font-size:.95rem;
+      }
+      .best-line{
+        text-align:center;
+        margin:18px 0 14px;
+        font-weight:700;
+        color:var(--ink-soft);
+        font-size:.98rem;
+      }
+      .best-line .best-num{ color:var(--blue); font-size:1.25rem; font-weight:800; }
+      .howto{
+        margin-top:26px;
+        border:2px dashed var(--gray);
+        border-radius:16px;
+        padding:14px 16px;
+        font-size:.88rem;
+        line-height:1.8;
+        color:var(--ink-soft);
+        font-weight:500;
+      }
+      .howto b{ color:var(--ink); }
+
+      /* ---------- 問題・答え合わせ共通ヘッダー ---------- */
+      .q-head{
+        display:flex;
+        gap:8px;
+        flex-wrap:wrap;
+        margin-bottom:6px;
+      }
+      .stat-pill{
+        flex:1;
+        min-width:96px;
+        border-radius:14px;
+        padding:8px 6px;
+        text-align:center;
+      }
+      .stat-pill .sp-label{ font-size:.72rem; font-weight:700; color:var(--ink-soft); letter-spacing:.05em; }
+      .stat-pill .sp-value{ font-size:1.12rem; font-weight:800; line-height:1.3; }
+      .pill-q{ background:#F0F7FA; }
+      .pill-score{ background:#FDF6E3; }
+      .pill-streak{ background:#FDF0F4; }
+      .progress-track{
+        height:8px;
+        border-radius:99px;
+        background:#F1F1F4;
+        overflow:hidden;
+        margin:10px 0 4px;
+      }
+      .progress-fill{
+        height:100%;
+        width:0%;
+        border-radius:99px;
+        background:var(--sky);
+        transition:width .3s ease;
+      }
+
+      /* ---------- コード名の問題表示 ---------- */
+      .chord-question-zone{
+        margin:18px 0 4px;
+        border:2.5px solid var(--peach);
+        background:#FFF7F3;
+        border-radius:20px;
+        padding:18px 12px 16px;
+        text-align:center;
+      }
+      .chord-question-zone[hidden]{ display:none; }
+      .chord-question-caption{
+        margin:0;
+        font-size:.88rem;
+        font-weight:700;
+        color:var(--ink-soft);
+      }
+      .chord-question-name{
+        margin:6px 0 0;
+        font-size:clamp(2.4rem, 13vw, 3.4rem);
+        font-weight:800;
+        line-height:1.15;
+        letter-spacing:.02em;
+        white-space:nowrap;
+      }
+
+      /* ---------- 再生ボタン ---------- */
+      .play-zone{ text-align:center; margin:18px 0 4px; }
+      .play-zone[hidden]{ display:none; }
+      .play-btn{
+        width:128px; height:128px;
+        border-radius:50%;
+        border:4px solid var(--sky);
+        background:var(--white);
+        display:inline-flex;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+        gap:2px;
+        box-shadow:0 4px 0 #DCEBF2;
+        transition:transform .08s ease, box-shadow .08s ease, opacity .15s ease;
+        padding:0;
+      }
+      .play-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 #DCEBF2; }
+      .play-btn:disabled{ opacity:.38; box-shadow:none; }
+      .play-btn[hidden]{ display:none; }
+      .play-btn.playing{ border-style:dashed; }
+      .play-btn.playing:disabled{ opacity:.75; box-shadow:0 4px 0 #DCEBF2; }
+      .play-btn.answer-play.playing:disabled{ box-shadow:0 4px 0 #DDEED3; }
+      .play-btn .play-label{ font-size:.92rem; font-weight:800; margin-top:2px; }
+      .play-btn.answer-play{
+        width:118px; height:118px;
+        border-color:var(--green);
+        box-shadow:0 4px 0 #DDEED3;
+      }
+      .play-btn.answer-play .play-label{
+        font-size:.78rem;
+        letter-spacing:0;
+        white-space:nowrap;
+      }
+      .play-btn.answer-play:active{ box-shadow:0 1px 0 #DDEED3; }
+      .play-count{
+        margin-top:10px;
+        font-size:.9rem;
+        font-weight:700;
+        color:var(--ink-soft);
+        min-height:1.4em;
+      }
+      .play-count .cnt{ color:var(--blue); font-weight:800; }
+
+      /* ---------- 単発ボタン（1音目〜・和音） ---------- */
+      .single-zone{ margin:16px 0 2px; text-align:center; }
+      .single-zone[hidden]{ display:none; }
+      .single-caption{
+        font-size:.82rem;
+        color:var(--ink-soft);
+        font-weight:700;
+        margin:0 0 8px;
+      }
+      .single-row{
+        display:flex;
+        flex-wrap:wrap;
+        gap:8px;
+        justify-content:center;
+      }
+      .single-btn{
+        min-height:48px;
+        padding:8px 16px;
+        border-radius:999px;
+        border:2.5px solid var(--sky);
+        background:#F0F7FA;
+        font-size:.95rem;
+        font-weight:800;
+        transition:transform .08s ease, opacity .15s ease;
+      }
+      .single-btn:active{ transform:scale(.97); }
+      .single-btn:disabled{ opacity:.38; }
+      .single-btn.chord-single{
+        border-color:var(--green);
+        background:#EFF7EA;
+      }
+
+      /* ---------- 鍵盤 ---------- */
+      .kb-caption{
+        font-size:.82rem;
+        color:var(--ink-soft);
+        font-weight:700;
+        text-align:center;
+        margin:14px 0 6px;
+      }
+      .kb{
+        position:relative;
+        width:100%;
+        user-select:none;
+        -webkit-user-select:none;
+        touch-action:manipulation;
+      }
+      .kb-whites{ display:flex; }
+      .key-white{
+        flex:1 1 0;
+        height:118px;
+        background:var(--white);
+        border:1.5px solid var(--gray);
+        border-radius:0 0 7px 7px;
+        padding:0;
+        position:relative;
+        touch-action:manipulation;
+      }
+      .key-white:first-child{ border-radius:0 0 7px 9px; }
+      .key-white:last-child{ border-radius:0 0 9px 7px; }
+      .key-white.pressed{ background:#EDF4F8; }
+      .key-white.key-disabled{
+        background:#ECECF0;
+        border-color:#D9D9DF;
+        cursor:default;
+      }
+      .key-white.key-disabled .key-note-label{ color:#A9A9B3; }
+      .key-black{
+        position:absolute;
+        top:0;
+        width:6.4%;
+        height:70px;
+        transform:translateX(-50%);
+        background:#55555F;
+        border:1.5px solid #43434C;
+        border-top:none;
+        border-radius:0 0 5px 5px;
+        padding:0;
+        z-index:2;
+        touch-action:manipulation;
+      }
+      .key-black.pressed{ background:var(--blue); }
+      .key-black.key-disabled{
+        background:#B9B9C1;
+        border-color:#A6A6AF;
+        cursor:default;
+      }
+      .key-black.key-disabled .key-note-label{ color:#F4F4F6; }
+      .kb-hidden{ display:none; }
+
+      /* ---------- 基準音ボタン（CとFだけ・問題画面） ---------- */
+      .ref-tone-zone{
+        margin:14px 0 4px;
+        border:2.5px solid var(--peach);
+        background:#FFF7F3;
+        border-radius:20px;
+        padding:16px 12px 14px;
+        text-align:center;
+        touch-action:manipulation;
+      }
+      .ref-tone-zone[hidden]{ display:none; }
+      .ref-btns{
+        display:flex;
+        justify-content:center;
+        gap:18px;
+      }
+      .ref-btn{
+        width:122px;
+        height:122px;
+        border-radius:50%;
+        display:flex;
+        flex-direction:column;
+        align-items:center;
+        justify-content:center;
+        gap:1px;
+        padding:0;
+        flex:none;
+        user-select:none;
+        -webkit-user-select:none;
+        touch-action:manipulation;
+        -webkit-tap-highlight-color:transparent;
+        transition:transform .08s ease, box-shadow .08s ease;
+      }
+      .ref-btn-c{
+        border:4px solid var(--blue);
+        background:#E7F1F8;
+        box-shadow:0 4px 0 #BCD6E4;
+        color:#35648C;
+      }
+      .ref-btn-f{
+        border:4px solid #D98A4B;
+        background:#FDF0E0;
+        box-shadow:0 4px 0 #EFD2AC;
+        color:#96602A;
+      }
+      .ref-btn:active,
+      .ref-btn.pressed{ transform:translateY(3px); }
+      .ref-btn-c:active,
+      .ref-btn-c.pressed{ box-shadow:0 1px 0 #BCD6E4; }
+      .ref-btn-f:active,
+      .ref-btn-f.pressed{ box-shadow:0 1px 0 #EFD2AC; }
+      .ref-icons{
+        display:flex;
+        align-items:center;
+        gap:5px;
+        height:20px;
+        pointer-events:none;
+      }
+      .ref-letter{
+        font-size:2.35rem;
+        font-weight:800;
+        line-height:1.05;
+        pointer-events:none;
+      }
+      .ref-sub{
+        font-size:.72rem;
+        font-weight:800;
+        letter-spacing:.14em;
+        color:var(--ink-soft);
+        pointer-events:none;
+      }
+      .ref-zone-hint{
+        margin:12px 0 0;
+        font-size:.84rem;
+        font-weight:700;
+        color:var(--ink-soft);
+        line-height:1.5;
+      }
+      @media (max-width:360px){
+        .ref-btn{ width:110px; height:110px; }
+        .ref-letter{ font-size:2.1rem; }
+        .ref-btns{ gap:14px; }
+      }
+      .key-note-label{
+        position:absolute;
+        left:50%;
+        bottom:6px;
+        transform:translateX(-50%);
+        font-size:.78rem;
+        font-weight:800;
+        pointer-events:none;
+        white-space:nowrap;
+      }
+      .key-black .key-note-label{
+        bottom:5px;
+        color:#FFF;
+        font-size:.62rem;
+      }
+      .kb.deco{ pointer-events:none; }
+      .kb.deco .key-white{ height:64px; }
+      .kb.deco .key-black{ height:38px; }
+
+      /* ---------- 構成音の組み立て入力 ---------- */
+      .ask{
+        text-align:center;
+        font-size:1.18rem;
+        font-weight:800;
+        margin:20px 0 12px;
+      }
+      .chip-row{
+        display:flex;
+        flex-wrap:wrap;
+        gap:8px;
+        justify-content:center;
+        align-items:center;
+        min-height:58px;
+        border:2px dashed var(--gray);
+        border-radius:14px;
+        padding:8px;
+        margin-bottom:14px;
+        background:#FCFCFD;
+      }
+      .chip-empty{
+        color:var(--ink-soft);
+        font-weight:700;
+        font-size:.9rem;
+      }
+      .note-chip-sel{
+        display:inline-flex;
+        align-items:stretch;
+        border:2.5px solid var(--line);
+        border-radius:12px;
+        background:var(--white);
+        overflow:hidden;
+      }
+      .note-chip-sel.active{
+        border-color:var(--blue);
+        background:#E7F1F8;
+        box-shadow:inset 0 0 0 1.5px var(--blue);
+      }
+      .chip-main{
+        border:none;
+        background:none;
+        font-size:1.12rem;
+        font-weight:800;
+        letter-spacing:.02em;
+        padding:8px 2px 8px 14px;
+      }
+      .chip-x{
+        border:none;
+        background:none;
+        color:var(--ink-soft);
+        font-size:.82rem;
+        font-weight:800;
+        padding:8px 11px 8px 7px;
+      }
+      .letter-grid{
+        display:grid;
+        grid-template-columns:repeat(7, 1fr);
+        gap:6px;
+      }
+      .letter-btn{
+        position:relative;
+        min-height:56px;
+        background:var(--white);
+        border:2.5px solid var(--line);
+        border-radius:12px;
+        padding:8px 2px;
+        font-size:1.08rem;
+        font-weight:800;
+        transition:border-color .12s ease, opacity .12s ease;
+      }
+      .letter-grid.is-full .letter-btn{ opacity:.4; }
+      .acc-row{
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:10px;
+        margin-top:10px;
+      }
+      .acc-btn{
+        min-height:58px;
+        background:var(--white);
+        border:2.5px solid var(--sky);
+        border-radius:14px;
+        padding:6px 10px;
+        font-size:1.55rem;
+        font-weight:800;
+        line-height:1.15;
+        transition:opacity .12s ease, border-color .12s ease;
+      }
+      .acc-btn .acc-sub{
+        display:block;
+        font-size:.74rem;
+        font-weight:700;
+        color:var(--ink-soft);
+        letter-spacing:.06em;
+      }
+      .acc-btn:disabled{ opacity:.32; border-color:var(--line); }
+      .blocked{ animation:pc-shake .3s ease; border-color:var(--pink) !important; }
+      @keyframes pc-shake{
+        0%,100%{ transform:translateX(0); }
+        25%{ transform:translateX(-4px); }
+        75%{ transform:translateX(4px); }
+      }
+      .select-msg{
+        text-align:center;
+        min-height:1.5em;
+        margin:10px 0 0;
+        font-size:.9rem;
+        font-weight:700;
+        color:#C25E7E;
+      }
+      .confirm-zone{ margin-top:10px; }
+
+      /* ---------- コード名を選ぶ欄（激ムズ） ---------- */
+      .chord-zone{
+        margin-top:22px;
+        border-top:2px dashed var(--gray);
+        padding-top:6px;
+      }
+      .chord-zone[hidden]{ display:none; }
+      /* コード名専用の解答欄（構成音のチップ列とは分ける） */
+      .chord-display{
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:10px;
+        min-height:62px;
+        border:2.5px solid var(--purple);
+        border-radius:14px;
+        background:#F4F2F9;
+        padding:8px 12px;
+        margin-bottom:14px;
+      }
+      .chord-display-name{
+        font-size:1.5rem;
+        font-weight:800;
+        letter-spacing:.02em;
+      }
+      .chord-display-name.empty{
+        font-size:.92rem;
+        color:var(--ink-soft);
+      }
+      .chord-clear{
+        border:none;
+        background:var(--white);
+        border-radius:50%;
+        width:32px; height:32px;
+        flex:none;
+        font-size:.85rem;
+        font-weight:800;
+        color:var(--ink-soft);
+      }
+      /* ♯／♭の横に並べる部品ボタン（質グループ・7thグループ） */
+      .assemble-row{
+        display:flex;
+        flex-wrap:wrap;
+        gap:10px 14px;
+        margin-top:10px;
+        align-items:flex-start;
+      }
+      .part-group{
+        display:flex;
+        flex-direction:column;
+        gap:5px;
+      }
+      .part-group[hidden]{ display:none; }
+      .part-group-label{
+        font-size:.72rem;
+        font-weight:800;
+        color:var(--ink-soft);
+        letter-spacing:.08em;
+      }
+      .part-btns{ display:flex; flex-wrap:wrap; gap:6px; }
+      .part-btn{
+        min-height:52px;
+        min-width:48px;
+        background:var(--white);
+        border:2.5px solid var(--line);
+        border-radius:12px;
+        padding:6px 10px;
+        font-size:1rem;
+        font-weight:800;
+        transition:opacity .12s ease, border-color .12s ease;
+      }
+      .part-btn.acc-part{
+        border-color:var(--sky);
+        font-size:1.4rem;
+        min-width:56px;
+      }
+      .part-btn.selected{
+        border-color:var(--purple);
+        background:#F4F2F9;
+        box-shadow:inset 0 0 0 1.5px var(--purple);
+      }
+      .part-btn:disabled{ opacity:.32; border-color:var(--line); }
+
+      /* ---------- 答え合わせ：コード名 ---------- */
+      .chord-answer-zone{
+        margin-top:18px;
+        border:2px solid #E3DEF2;
+        background:#FBFAFD;
+        border-radius:14px;
+        padding:12px 14px;
+      }
+      .chord-answer-zone[hidden]{ display:none; }
+      .chord-answer-title{
+        font-weight:800;
+        font-size:.95rem;
+        margin:0 0 8px;
+        text-align:center;
+      }
+      .chord-verdict{
+        text-align:center;
+        font-weight:800;
+        font-size:1.05rem;
+        margin:0 0 6px;
+      }
+      .chord-verdict.ok{ color:#4E8A3C; }
+      .chord-verdict.ng{ color:#C25E7E; }
+      .chord-line{
+        text-align:center;
+        font-size:.92rem;
+        font-weight:700;
+        color:var(--ink-soft);
+        margin:4px 0 0;
+        line-height:1.6;
+      }
+      .chord-line .cl-name{ color:var(--ink); font-size:1rem; }
+      .chord-line:empty{ display:none; }
+
+      /* ---------- 答え合わせ ---------- */
+      .verdict{ text-align:center; margin-top:8px; }
+      .verdict-badge{
+        display:inline-flex;
+        align-items:center;
+        gap:8px;
+        font-size:1.5rem;
+        font-weight:800;
+        padding:8px 22px;
+        border-radius:999px;
+      }
+      .verdict-badge.ok{ background:#EFF7EA; color:#4E8A3C; }
+      .verdict-badge.ng{ background:#FDF0F4; color:#C25E7E; }
+      .verdict-note{
+        text-align:center;
+        margin:10px 0 0;
+        font-size:.92rem;
+        font-weight:700;
+        color:var(--ink-soft);
+        line-height:1.6;
+      }
+      .verdict-note:empty{ display:none; }
+      .answer-name{
+        text-align:center;
+        font-size:2.5rem;
+        font-weight:800;
+        margin:16px 0 2px;
+        letter-spacing:.02em;
+      }
+      .answer-notes{
+        text-align:center;
+        font-size:1.05rem;
+        font-weight:700;
+        color:var(--ink-soft);
+        margin:0 0 4px;
+      }
+      .answer-notes .note-chip{
+        display:inline-block;
+        background:#F6F6F8;
+        border-radius:8px;
+        padding:2px 9px;
+        margin:0 2px;
+      }
+      .answer-notes[hidden]{ display:none; }
+      /* コード名クイズの答え合わせ：構成音と度数（ルート・3度・5度・7度） */
+      .degree-row{
+        display:flex;
+        gap:8px;
+        justify-content:center;
+        margin:10px 0 4px;
+      }
+      .degree-row[hidden]{ display:none; }
+      .degree-chip{
+        flex:1 1 0;
+        min-width:0;
+        max-width:96px;
+        border-radius:14px;
+        padding:8px 6px 7px;
+        text-align:center;
+      }
+      .degree-chip .degree-note{
+        display:block;
+        font-size:1.18rem;
+        font-weight:800;
+        line-height:1.25;
+        white-space:nowrap;
+      }
+      .degree-chip .degree-label{
+        display:block;
+        font-size:.76rem;
+        font-weight:700;
+        color:var(--ink-soft);
+        margin-top:2px;
+      }
+      /* 正解した時だけ、構成音チップが左から少しずつ弾む（遅延はJSで付ける） */
+      .chip-pop{ animation:chip-pop .55s ease both; }
+      @keyframes chip-pop{
+        0%{ transform:translateY(0) scale(1); }
+        35%{ transform:translateY(-9px) scale(1.08); }
+        65%{ transform:translateY(2px) scale(.98); }
+        100%{ transform:translateY(0) scale(1); }
+      }
+      .your-answer{
+        text-align:center;
+        margin:14px 0 0;
+        font-size:.95rem;
+        font-weight:700;
+        color:var(--ink-soft);
+      }
+      .your-answer .ya-name{ color:var(--ink); font-size:1.05rem; }
+      .breakdown{ margin:14px 0 0; display:flex; flex-direction:column; gap:8px; }
+      .bd-row{
+        display:flex;
+        gap:10px;
+        align-items:flex-start;
+        background:#FAFAFB;
+        border-radius:12px;
+        padding:10px 12px;
+        text-align:left;
+      }
+      .bd-label{ flex:none; width:7.2em; font-weight:800; font-size:.9rem; padding-top:4px; }
+      .bd-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+      .bd-chip{
+        border-radius:8px;
+        padding:2px 10px;
+        font-weight:800;
+        background:var(--white);
+        border:2px solid var(--line);
+      }
+      .bd-chip.ok{ background:#EFF7EA; border-color:#BFDDB2; }
+      .bd-chip.spell{ background:#F0F7FA; border-color:#BCD6E4; }
+      .bd-chip.extra{ background:#FDF0F4; border-color:#F2C4D2; }
+      .bd-chip.missing{ background:#FDF6E3; border-color:#EDD9A0; }
+      .bd-none{ color:var(--ink-soft); font-weight:700; font-size:.9rem; padding-top:4px; }
+      .next-zone{ margin-top:20px; }
+
+      /* ---------- 結果 ---------- */
+      .result-block{ text-align:center; margin-top:14px; }
+      .result-title{ font-size:1.6rem; font-weight:800; margin:0; }
+      .result-msg{ color:var(--ink-soft); font-weight:700; margin:8px 0 0; line-height:1.7; }
+      .result-score{
+        font-size:3.4rem;
+        font-weight:800;
+        margin:20px 0 0;
+        line-height:1.1;
+      }
+      .result-score .unit{ font-size:1.2rem; color:var(--ink-soft); }
+      .result-detail{
+        display:flex;
+        gap:10px;
+        justify-content:center;
+        margin:16px 0 6px;
+        flex-wrap:wrap;
+      }
+      .result-chip{
+        border-radius:14px;
+        padding:10px 16px;
+        font-weight:800;
+        font-size:1rem;
+      }
+      .chip-correct{ background:#EFF7EA; }
+      .chip-best{ background:#FDF6E3; }
+      .new-best{
+        display:none;
+        margin:12px auto 0;
+        width:fit-content;
+        background:var(--lyellow);
+        border:2px solid var(--yellow);
+        color:#8A6D1F;
+        font-weight:800;
+        border-radius:999px;
+        padding:6px 18px;
+        font-size:.95rem;
+      }
+      .new-best.show{ display:block; }
+      .result-btns{ display:flex; flex-direction:column; gap:12px; margin-top:28px; }
+
+      /* ---------- 設定画面 ---------- */
+      .btn-settings{
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        width:100%;
+        min-height:52px;
+        margin-top:12px;
+        border-radius:999px;
+        border:2.5px solid var(--gray);
+        background:var(--white);
+        font-size:1.05rem;
+        font-weight:700;
+        padding:10px 20px;
+      }
+      .btn-settings:active{ transform:scale(.98); }
+      .settings-heading{
+        font-size:1.6rem;
+        font-weight:800;
+        margin:10px 0 0;
+        text-align:center;
+        letter-spacing:.03em;
+      }
+      .settings-sub{
+        text-align:center;
+        color:var(--ink-soft);
+        font-size:.9rem;
+        font-weight:500;
+        margin:8px 0 4px;
+        line-height:1.7;
+      }
+      .setting-desc{
+        font-size:.86rem;
+        color:var(--ink-soft);
+        font-weight:500;
+        line-height:1.6;
+        margin:-4px 0 10px;
+      }
+      .option-grid{
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:10px;
+      }
+      .option-list{ display:flex; flex-direction:column; gap:10px; }
+      .opt-btn{
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:10px;
+        min-height:56px;
+        background:var(--white);
+        border:2.5px solid var(--line);
+        border-radius:16px;
+        padding:10px 12px;
+        font-size:1.05rem;
+        font-weight:800;
+        transition:border-color .15s ease, background .15s ease;
+      }
+      .opt-btn .opt-desc{
+        font-size:.8rem;
+        color:var(--ink-soft);
+        font-weight:500;
+        line-height:1.45;
+      }
+      .opt-btn.mode-btn{
+        justify-content:flex-start;
+        text-align:left;
+        padding:10px 14px;
+      }
+      .opt-btn.mode-btn .opt-text{ display:flex; flex-direction:column; gap:2px; }
+      .opt-btn.mode-btn .opt-name{ font-size:1.05rem; font-weight:800; }
+      .opt-btn.selected{
+        border-color:var(--sky);
+        background:#F0F7FA;
+      }
+      .opt-btn.selected.mode-btn{
+        border-color:var(--green);
+        background:#F2F9EE;
+      }
+      .settings-back-zone{ margin-top:28px; }
+
+      @media (max-width:360px){
+        .title-block h1{ font-size:2rem; }
+        .answer-name{ font-size:2.1rem; }
+        .letter-btn{ font-size:.98rem; }
+        .chip-main{ font-size:1rem; }
+        .bd-label{ width:6.4em; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        *{ transition:none !important; animation:none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ① スタート画面 -->
+      <section class="screen active" id="screen-start">
+        <div class="title-block">
+          <h1><span class="t-wa">和音</span>クイズ</h1>
+          <p class="title-sub">耳で聴いて、またはコード名を見て、和音に入っている音を当てよう</p>
+          <div class="deco-stars" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.5 6.8L12 17l-5.5 3.5L8 13.7 3 9.3l6.4-.7z" fill="#F0CC82"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.5 6.8L12 17l-5.5 3.5L8 13.7 3 9.3l6.4-.7z" fill="#ECAFC1"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.5 6.8L12 17l-5.5 3.5L8 13.7 3 9.3l6.4-.7z" fill="#86C26C"/></svg>
+          </div>
+        </div>
+
+        <div class="deco-kb"><div class="kb deco" id="deco-kb"></div></div>
+
+        <h2 class="section-label">クイズをえらぶ</h2>
+        <div class="mode-list">
+          <button type="button" class="mode-btn" data-kind="ear" id="btn-kind-ear">
+            <span class="mb-head">
+              <span class="mb-dot" style="background:#9FC4D6"></span>
+              <span class="mb-name">耳で当てる</span>
+              <span class="mb-arrow">›</span>
+            </span>
+            <span class="mb-desc">鳴った和音を聴いて、入っている音を当てるよ</span>
+            <span class="mb-examples">
+              <span class="mb-ex">♪ 和音を聴く</span>
+              <span class="mb-ex">音を選ぶ</span>
+            </span>
+          </button>
+          <button type="button" class="mode-btn" data-kind="name" id="btn-kind-name">
+            <span class="mb-head">
+              <span class="mb-dot" style="background:#F0CBC3"></span>
+              <span class="mb-name">コード名から当てる</span>
+              <span class="mb-arrow">›</span>
+            </span>
+            <span class="mb-desc">CやAm7のようなコード名を見て、入っている音を当てるよ。ギターやピアノのコードから始めたい人へ</span>
+            <span class="mb-examples">
+              <span class="mb-ex">C</span>
+              <span class="mb-ex">Am7</span>
+              <span class="mb-ex">B♭m7</span>
+            </span>
+          </button>
+        </div>
+
+        <button type="button" class="btn-settings" id="btn-settings">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z" fill="none" stroke="#6092C7" stroke-width="2"/><path d="M19.4 13.6a7.8 7.8 0 0 0 0-3.2l2-1.5-2-3.4-2.3 1a7.9 7.9 0 0 0-2.8-1.6L13.9 2h-3.8l-.4 2.9a7.9 7.9 0 0 0-2.8 1.6l-2.3-1-2 3.4 2 1.5a7.8 7.8 0 0 0 0 3.2l-2 1.5 2 3.4 2.3-1a7.9 7.9 0 0 0 2.8 1.6l.4 2.9h3.8l.4-2.9a7.9 7.9 0 0 0 2.8-1.6l2.3 1 2-3.4-2-1.5z" fill="none" stroke="#6092C7" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          設定
+        </button>
+
+        <div class="howto">
+          <b>あそびかた</b><br />
+          クイズと難易度を選んだらスタート。10問で1ゲーム、正解すると100点だよ！<br />
+          <b>耳で当てる</b>は、「和音を聴く」で鳴った和音を聴いて答えるよ。基準音のCとFも鳴らせるよ。<br />
+          <b>コード名から当てる</b>は、大きく出るコード名を見て答えるよ。答えるまでは音が出ないけど、答え合わせで正解の和音を聴けるよ。<br />
+          答え方はどちらも同じ。文字ボタン（C〜B）と ♯・♭ ボタンで、和音に入っている音の音名を組み立てて「答える」を押してね。<br />
+          既定では、音の高さだけじゃなく正式な綴り（♯・♭の書き方）まで合うと正解だよ。判定のしかたや試聴回数などは、設定で変えられるよ。
+        </div>
+      </section>
+
+      <!-- 難易度選択画面（クイズを選んだあと） -->
+      <section class="screen" id="screen-levels">
+        <div class="title-block">
+          <h1 id="level-kind-title">耳で当てる</h1>
+          <p class="title-sub" id="level-kind-sub">鳴った和音を聴いて、入っている音を当てるよ</p>
+        </div>
+
+        <h2 class="section-label">難易度をえらぶ</h2>
+        <div class="level-list" id="level-list"></div>
+
+        <p class="best-line">ベストスコア　<span class="best-num" id="best-score">0</span> 点</p>
+
+        <button type="button" class="btn-main" id="btn-start">スタート</button>
+
+        <div class="back-zone">
+          <button type="button" class="btn-sub" id="btn-back-kind">クイズ選択へもどる</button>
+        </div>
+      </section>
+
+      <!-- 設定画面（スタート画面からのみ開く） -->
+      <section class="screen" id="screen-settings">
+        <h2 class="settings-heading">設定</h2>
+        <p class="settings-sub">設定は次のゲームから反映されるよ</p>
+
+        <h3 class="section-label">試聴回数</h3>
+        <p class="setting-desc">「耳で当てる」で、1問に「和音を聴く」を押せる回数だよ</p>
+        <div class="option-grid" id="opt-play-limit">
+          <button type="button" class="opt-btn" data-limit="unlimited">無制限</button>
+          <button type="button" class="opt-btn" data-limit="1">1回</button>
+          <button type="button" class="opt-btn" data-limit="3">3回</button>
+          <button type="button" class="opt-btn" data-limit="5">5回</button>
+        </div>
+
+        <h3 class="section-label">聴き方</h3>
+        <p class="setting-desc">「耳で当てる」の問題画面と、答え合わせの「正解の和音を聴く」の鳴らし方だよ</p>
+        <div class="option-list" id="opt-play-mode">
+          <button type="button" class="opt-btn mode-btn" data-mode="withSingles">
+            <span class="opt-text">
+              <span class="opt-name">単音つき</span>
+              <span class="opt-desc">構成音を1音ずつ鳴らしてから、和音全体を鳴らす</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn mode-btn" data-mode="chordOnly">
+            <span class="opt-text">
+              <span class="opt-name">和音だけ</span>
+              <span class="opt-desc">和音全体だけをすぐ鳴らす</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn mode-btn" data-mode="singleButtons">
+            <span class="opt-text">
+              <span class="opt-name">単発ボタン</span>
+              <span class="opt-desc">数字ボタンで1音ずつ、和音ボタンで和音だけを鳴らす</span>
+            </span>
+          </button>
+        </div>
+
+        <h3 class="section-label">基準音（鳴らせる音）</h3>
+        <p class="setting-desc">「耳で当てる」の問題画面で鳴らせる基準音だよ。この設定は問題画面だけに効くよ（答え合わせ画面の鍵盤は、設定にかかわらず正解の構成音だけが鳴るよ）。和音の再生（和音を聴く／正解の和音を聴く）は、どの設定でもぜんぶ鳴るよ。回答ボタンはどの設定でも音が鳴らないよ</p>
+        <div class="option-list" id="opt-ref-tone">
+          <button type="button" class="opt-btn mode-btn" data-ref="cfOnly">
+            <span class="opt-text">
+              <span class="opt-name">CとFだけ</span>
+              <span class="opt-desc">問題画面では大きな基準音ボタンで C と F だけ鳴らせるよ。相対音感のたよりになる基準音だよ</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn mode-btn" data-ref="all">
+            <span class="opt-text">
+              <span class="opt-name">全部の音</span>
+              <span class="opt-desc">鍵盤のぜんぶの音が鳴るよ</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn mode-btn" data-ref="none">
+            <span class="opt-text">
+              <span class="opt-name">鳴らさない</span>
+              <span class="opt-desc">問題画面に基準音ボタンも鍵盤も出ないよ</span>
+            </span>
+          </button>
+        </div>
+
+        <h3 class="section-label">綴りの判定</h3>
+        <p class="setting-desc">どちらのクイズでも、答え合わせで音名の綴り（♯・♭の書き方）まで見るかどうかだよ</p>
+        <div class="option-list" id="opt-spelling">
+          <button type="button" class="opt-btn mode-btn" data-spelling="strict">
+            <span class="opt-text">
+              <span class="opt-name">正式な表記まで</span>
+              <span class="opt-desc">音の高さと綴りが両方合った時だけ正解になるよ</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn mode-btn" data-spelling="pitchOnly">
+            <span class="opt-text">
+              <span class="opt-name">高さが合えばOK</span>
+              <span class="opt-desc">綴りが違っても、音の高さが合えば正解になるよ</span>
+            </span>
+          </button>
+        </div>
+
+        <h3 class="section-label">和音名も答える（激ムズ）</h3>
+        <p class="setting-desc">「耳で当てる」でオンにすると、構成音に加えてコード名（ルート＋タイプ）にも答えるよ。正しいコード名でボーナス+50点だよ</p>
+        <div class="option-list" id="opt-chord-name">
+          <button type="button" class="opt-btn mode-btn" data-chord="off">
+            <span class="opt-text">
+              <span class="opt-name">オフ</span>
+              <span class="opt-desc">構成音だけに答えるよ（今まで通り）</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn mode-btn" data-chord="on">
+            <span class="opt-text">
+              <span class="opt-name">オン（激ムズ）</span>
+              <span class="opt-desc">構成音とコード名の両方に答えるよ</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="settings-back-zone">
+          <button type="button" class="btn-sub" id="btn-settings-back">もどる</button>
+        </div>
+      </section>
+
+      <!-- ② 問題画面 -->
+      <section class="screen" id="screen-quiz">
+        <span class="mode-badge" id="q-mode-badge"><span class="mbadge-dot"></span><span class="mbadge-text"></span></span>
+        <div class="q-head">
+          <div class="stat-pill pill-q">
+            <div class="sp-label">もんだい</div>
+            <div class="sp-value">第<span id="q-num">1</span>問 / 10</div>
+          </div>
+          <div class="stat-pill pill-score">
+            <div class="sp-label">スコア</div>
+            <div class="sp-value"><span id="q-score">0</span>点</div>
+          </div>
+          <div class="stat-pill pill-streak">
+            <div class="sp-label">連続正解</div>
+            <div class="sp-value"><span id="q-streak">0</span></div>
+          </div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+        <div class="chord-question-zone" id="chord-question-zone" hidden>
+          <p class="chord-question-caption">このコードに入っている音は？</p>
+          <p class="chord-question-name" id="question-chord-name"></p>
+        </div>
+
+        <div class="play-zone" id="quiz-play-zone">
+          <button type="button" class="play-btn" id="btn-play" aria-label="和音を聴く">
+            <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="#6092C7"/></svg>
+            <span class="play-label">和音を聴く</span>
+          </button>
+          <p class="play-count" id="play-count"></p>
+        </div>
+
+        <div class="single-zone" id="quiz-single-zone">
+          <p class="single-caption" id="quiz-single-caption">1音ずつ聴く（和音ボタンは試聴回数を使うよ）</p>
+          <div class="single-row" id="quiz-single-row"></div>
+        </div>
+
+        <p class="kb-caption" id="quiz-kb-caption">鍵盤はぜんぶ鳴らせるよ。聴き比べて探してみて</p>
+        <div class="kb" id="quiz-kb"></div>
+
+        <div class="ref-tone-zone" id="ref-tone-zone" hidden>
+          <div class="ref-btns">
+            <button type="button" class="ref-btn ref-btn-c" id="btn-ref-c" aria-label="基準音 C を鳴らす">
+              <span class="ref-icons" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z" fill="#6092C7"/><path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="#6092C7" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <svg width="17" height="17" viewBox="0 0 24 24"><path d="M10 18.6V6.2L20 4.2v12" fill="none" stroke="#6092C7" stroke-width="1.9" stroke-linejoin="round"/><circle cx="7.4" cy="18.6" r="2.6" fill="#6092C7"/><circle cx="17.4" cy="16.2" r="2.6" fill="#6092C7"/></svg>
+              </span>
+              <span class="ref-letter">C</span>
+              <span class="ref-sub">基準音</span>
+            </button>
+            <button type="button" class="ref-btn ref-btn-f" id="btn-ref-f" aria-label="基準音 F を鳴らす">
+              <span class="ref-icons" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z" fill="#D98A4B"/><path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="#D98A4B" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <svg width="17" height="17" viewBox="0 0 24 24"><path d="M10 18.6V6.2L20 4.2v12" fill="none" stroke="#D98A4B" stroke-width="1.9" stroke-linejoin="round"/><circle cx="7.4" cy="18.6" r="2.6" fill="#D98A4B"/><circle cx="17.4" cy="16.2" r="2.6" fill="#D98A4B"/></svg>
+              </span>
+              <span class="ref-letter">F</span>
+              <span class="ref-sub">基準音</span>
+            </button>
+          </div>
+          <p class="ref-zone-hint">タップで基準音が鳴るよ。聴き比べて探してみて</p>
+        </div>
+
+        <p class="ask" id="select-guide">構成音を組み立ててね</p>
+        <div class="chip-row" id="chip-row" aria-label="選んだ音"></div>
+        <div class="letter-grid" id="letter-grid" role="group" aria-label="文字ボタン"></div>
+        <div class="acc-row">
+          <button type="button" class="acc-btn" id="btn-flat" aria-label="フラット（半音下げる）">♭<span class="acc-sub">フラット</span></button>
+          <button type="button" class="acc-btn" id="btn-sharp" aria-label="シャープ（半音上げる）">♯<span class="acc-sub">シャープ</span></button>
+        </div>
+        <p class="select-msg" id="select-msg" aria-live="polite"></p>
+
+        <div class="chord-zone" id="chord-name-zone" hidden>
+          <p class="ask">コード名も組み立ててね</p>
+          <div class="chord-display" aria-label="組み立て中のコード名">
+            <span class="chord-display-name empty" id="chord-display-name">まだ組み立ててないよ</span>
+            <button type="button" class="chord-clear" id="btn-chord-clear" aria-label="コード名を全部消す" hidden>✕</button>
+          </div>
+          <div class="letter-grid" id="chord-letter-grid" role="group" aria-label="ルートの文字ボタン"></div>
+          <div class="assemble-row">
+            <div class="part-group">
+              <span class="part-group-label">記号</span>
+              <div class="part-btns">
+                <button type="button" class="part-btn acc-part" id="btn-chord-flat" aria-label="ルートにフラット（半音下げる）">♭</button>
+                <button type="button" class="part-btn acc-part" id="btn-chord-sharp" aria-label="ルートにシャープ（半音上げる）">♯</button>
+              </div>
+            </div>
+            <div class="part-group">
+              <span class="part-group-label">質</span>
+              <div class="part-btns" id="quality-btns" role="group" aria-label="質の部品ボタン"></div>
+            </div>
+            <div class="part-group" id="seventh-group">
+              <span class="part-group-label">7th</span>
+              <div class="part-btns" id="seventh-btns" role="group" aria-label="7thの部品ボタン"></div>
+            </div>
+          </div>
+          <p class="select-msg" id="chord-select-msg" aria-live="polite"></p>
+        </div>
+
+        <div class="confirm-zone">
+          <button type="button" class="btn-main" id="btn-confirm" disabled>答える</button>
+        </div>
+
+        <div class="back-zone">
+          <button type="button" class="btn-sub" id="btn-quiz-home">タイトルに戻る</button>
+        </div>
+      </section>
+
+      <!-- ③ 答え合わせ画面 -->
+      <section class="screen" id="screen-answer">
+        <span class="mode-badge" id="a-mode-badge"><span class="mbadge-dot"></span><span class="mbadge-text"></span></span>
+        <div class="q-head">
+          <div class="stat-pill pill-q">
+            <div class="sp-label">もんだい</div>
+            <div class="sp-value">第<span id="a-num">1</span>問 / 10</div>
+          </div>
+          <div class="stat-pill pill-score">
+            <div class="sp-label">スコア</div>
+            <div class="sp-value"><span id="a-score">0</span>点</div>
+          </div>
+          <div class="stat-pill pill-streak">
+            <div class="sp-label">連続正解</div>
+            <div class="sp-value"><span id="a-streak">0</span></div>
+          </div>
+        </div>
+
+        <div class="verdict">
+          <span class="verdict-badge ok" id="verdict-badge"></span>
+        </div>
+        <p class="verdict-note" id="verdict-note"></p>
+        <p class="answer-name" id="answer-name"></p>
+        <p class="answer-notes" id="answer-notes"></p>
+        <div class="degree-row" id="answer-degrees" hidden></div>
+
+        <div class="play-zone">
+          <button type="button" class="play-btn answer-play" id="btn-play-answer" aria-label="正解の和音を聴く">
+            <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="#6092C7"/></svg>
+            <span class="play-label">正解の和音を聴く</span>
+          </button>
+        </div>
+
+        <div class="single-zone" id="answer-single-zone">
+          <p class="single-caption">1音ずつ聴く</p>
+          <div class="single-row" id="answer-single-row"></div>
+        </div>
+
+        <div class="kb" id="answer-kb"></div>
+
+        <p class="your-answer" id="your-answer"></p>
+        <div class="breakdown" id="answer-breakdown"></div>
+
+        <div class="chord-answer-zone" id="chord-answer-zone" hidden>
+          <p class="chord-answer-title">コード名の答え合わせ</p>
+          <p class="chord-verdict" id="chord-verdict"></p>
+          <p class="chord-line" id="chord-your-line"></p>
+          <p class="chord-line" id="chord-correct-line"></p>
+          <p class="chord-line" id="chord-bonus-line"></p>
+          <p class="chord-line" id="chord-note-line"></p>
+        </div>
+
+        <div class="next-zone">
+          <button type="button" class="btn-main" id="btn-next">次の問題へ</button>
+        </div>
+      </section>
+
+      <!-- ④ 結果画面 -->
+      <section class="screen" id="screen-result">
+        <div class="result-block">
+          <div class="deco-stars" aria-hidden="true" style="margin-bottom:12px">
+            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.5 6.8L12 17l-5.5 3.5L8 13.7 3 9.3l6.4-.7z" fill="#9FC4D6"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.5 6.8L12 17l-5.5 3.5L8 13.7 3 9.3l6.4-.7z" fill="#F0CC82"/></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.5 6.8L12 17l-5.5 3.5L8 13.7 3 9.3l6.4-.7z" fill="#ECAFC1"/></svg>
+          </div>
+          <h2 class="result-title">けっか</h2>
+          <p class="result-mode" id="result-mode"></p>
+          <p class="result-msg" id="result-msg"></p>
+          <p class="result-score"><span id="result-score">0</span><span class="unit"> 点</span></p>
+          <div class="result-detail">
+            <span class="result-chip chip-correct">正解 <span id="result-correct">0</span> / 10 問</span>
+            <span class="result-chip chip-best">ベスト <span id="result-best">0</span> 点</span>
+          </div>
+          <p class="new-best" id="new-best">ベストスコア更新！</p>
+          <div class="result-btns">
+            <button type="button" class="btn-main" id="btn-again">もう一度あそぶ</button>
+            <button type="button" class="btn-sub" id="btn-home">スタートへ戻る</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <script>
+      "use strict";
+
+      /* ================= 音楽データ ================= */
+      var NOTE_NAMES = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+      /* ---------- 音名の綴り（文字＋変化記号） ----------
+         音名は {letter:"C"〜"B", acc:-2〜+2} で表す。表示は ♯♯／♭♭ の繰り返し表記 */
+      var LETTERS = ["C","D","E","F","G","A","B"];
+      var LETTER_PC = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+      function spelledPc(letter, acc){
+        return (((LETTER_PC[letter] + acc) % 12) + 12) % 12;
+      }
+      function spelledName(tone){
+        var s = tone.letter;
+        if (tone.acc > 0) s += "♯".repeat(tone.acc);
+        else if (tone.acc < 0) s += "♭".repeat(-tone.acc);
+        return s;
+      }
+      /* 目標 pitch class と文字のナチュラルとの差（-5〜+6 に正規化） */
+      function accDiff(targetPc, letter){
+        var d = (((targetPc - LETTER_PC[letter]) % 12) + 12) % 12;
+        if (d > 6) d -= 12;
+        return d;
+      }
+      /* 正解の綴りを決める：各構成音の文字はルートの文字から3度ずつ進め、
+         変化記号は目標 pitch class とその文字のナチュラルとの差で決める。
+         黒鍵ルートは ♯側／♭側 の両候補を作り、構成音すべての変化記号の
+         絶対値の合計が少ない側を採用する（同点なら♯側）。
+         白鍵ルートはその文字のナチュラルをルートにする */
+      function spellChordVariants(rootMidi, typeKey){
+        var ivs = curTypes()[typeKey].iv;
+        var rootPc = (((rootMidi % 12) + 12) % 12);
+        var candidates = [];
+        var naturalLi = -1;
+        LETTERS.forEach(function(L, li){ if (LETTER_PC[L] === rootPc) naturalLi = li; });
+        if (naturalLi >= 0){
+          candidates.push({ li: naturalLi, acc: 0 });
+        } else {
+          LETTERS.forEach(function(L, li){
+            if (LETTER_PC[L] === (rootPc + 11) % 12) candidates.push({ li: li, acc: 1 });
+            else if (LETTER_PC[L] === (rootPc + 1) % 12) candidates.push({ li: li, acc: -1 });
+          });
+        }
+        var variants = [];
+        candidates.forEach(function(cand){
+          var tones = [], absSum = 0, valid = true;
+          for (var i = 0; i < ivs.length; i++){
+            var letter = LETTERS[(cand.li + 2 * i) % 7];
+            var acc = accDiff((rootPc + ivs[i]) % 12, letter);
+            if (acc < -2 || acc > 2){ valid = false; break; }
+            tones.push({ letter: letter, acc: acc, pc: (rootPc + ivs[i]) % 12 });
+            absSum += Math.abs(acc);
+          }
+          if (valid) variants.push({ tones: tones, absSum: absSum, rootAcc: cand.acc });
+        });
+        return variants;
+      }
+      function spellChord(rootMidi, typeKey){
+        var best = null;
+        spellChordVariants(rootMidi, typeKey).forEach(function(v){
+          if (!best || v.absSum < best.absSum || (v.absSum === best.absSum && v.rootAcc > best.rootAcc)){
+            best = v;
+          }
+        });
+        return best.tones;
+      }
+      /* 和音のタイプは3和音・4和音をひとつの表で持つ。難易度は両クイズ共通で、
+         ふつうでは3音と4音が問題ごとに混ざるため、音数は問題のタイプから決める */
+      var CHORD_TYPES = {
+        maj:    { label:"",       iv:[0,4,7] },
+        min:    { label:"m",      iv:[0,3,7] },
+        aug:    { label:"aug",    iv:[0,4,8] },
+        dim:    { label:"dim",    iv:[0,3,6] },
+        maj7:   { label:"maj7",   iv:[0,4,7,11] },
+        dom7:   { label:"7",      iv:[0,4,7,10] },
+        m7:     { label:"m7",     iv:[0,3,7,10] },
+        mMaj7:  { label:"mMaj7",  iv:[0,3,7,11] },
+        m7b5:   { label:"m7♭5",   iv:[0,3,6,10] },
+        dim7:   { label:"dim7",   iv:[0,3,6,9]  },
+        aug7:   { label:"aug7",   iv:[0,4,8,10] },
+        augMaj7:{ label:"augMaj7",iv:[0,4,8,11] }
+      };
+      var LEVELS = {
+        easy: {
+          name:"やさしい", dot:"#86C26C",
+          desc:"3和音のメジャー・マイナー（C・Cm）",
+          types:["maj","min"]
+        },
+        normal: {
+          name:"ふつう", dot:"#9FC4D6",
+          desc:"3和音ぜんぶ＋4和音の maj7・7・m7",
+          types:["maj","min","aug","dim","maj7","dom7","m7"]
+        },
+        hard: {
+          name:"むずかしい", dot:"#978BB9",
+          desc:"4和音ぜんぶ（maj7・7・m7・mMaj7・m7♭5・dim7・aug7・augMaj7）",
+          types:["maj7","dom7","m7","mMaj7","m7b5","dim7","aug7","augMaj7"]
+        }
+      };
+      var QUIZ_KINDS = {
+        ear: {
+          name: "耳で当てる",
+          sub: "鳴った和音を聴いて、入っている音を当てるよ",
+          dot: "#6092C7"
+        },
+        name: {
+          name: "コード名から当てる",
+          sub: "コード名を見て、入っている音を当てるよ",
+          dot: "#D98A4B"
+        }
+      };
+      function curTypes(){ return CHORD_TYPES; }
+      var ROOT_MIN = 53; /* F3（耳で当てる） */
+      var ROOT_MAX = 60; /* C4（耳で当てる） */
+      /* コード名から当てる：12音ぜんぶをルートにする。C3〜B3 なら
+         4和音のいちばん高い音（ルート+11）まで答え合わせの鍵盤（C3〜B4）に収まる */
+      var NAME_ROOT_MIN = 48; /* C3 */
+      var NAME_ROOT_MAX = 59; /* B3 */
+      var KB_MIN = 48;   /* C3 */
+      var KB_MAX = 71;   /* B4 */
+      var TOTAL_Q = 10;
+      var MAX_PLAYS = 3;
+      var NOTE_TINTS = ["#DCEEF7","#FBE3EC","#FDF3C4","#DDEEE6"];
+
+      function chordName(root, typeKey){
+        return spelledName(spellChord(root, typeKey)[0]) + curTypes()[typeKey].label;
+      }
+      function chordNotes(root, typeKey){
+        return curTypes()[typeKey].iv.map(function(iv){ return root + iv; });
+      }
+      function shuffle(arr){
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--){
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      function randInt(min, max){ return min + Math.floor(Math.random() * (max - min + 1)); }
+
+      /* ================= ベストスコア保存（クイズ種別×激ムズ有無×難易度別） =================
+         難易度を3和音／4和音の別立てから共通の3段階に変えたため、旧記録とは
+         比較できない。新しいキーで保存し、旧キー（chord-quiz-best-v2 など）は
+         読まず・消さず・上書きせずにそのまま残す。設定のキーも従来どおり */
+      var BEST_KEY = "chord-quiz-best-v3";
+      function emptyBestLevels(){ return { easy:0, normal:0, hard:0 }; }
+      var bestMemory = {
+        ear:  { plain: emptyBestLevels(), hard: emptyBestLevels() },
+        name: { plain: emptyBestLevels(), hard: emptyBestLevels() }
+      };
+      function loadBest(){
+        try {
+          var raw = window.localStorage.getItem(BEST_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          Object.keys(bestMemory).forEach(function(kind){
+            if (!parsed[kind]) return;
+            Object.keys(bestMemory[kind]).forEach(function(bucket){
+              if (!parsed[kind][bucket]) return;
+              Object.keys(bestMemory[kind][bucket]).forEach(function(lk){
+                if (typeof parsed[kind][bucket][lk] === "number"){
+                  bestMemory[kind][bucket][lk] = parsed[kind][bucket][lk];
+                }
+              });
+            });
+          });
+        } catch (e) { /* メモリ保持で継続 */ }
+      }
+      function saveBest(){
+        try { window.localStorage.setItem(BEST_KEY, JSON.stringify(bestMemory)); }
+        catch (e) { /* メモリ保持で継続 */ }
+      }
+      /* 激ムズ（和音名も答える）は「耳で当てる」だけに効く。
+         コード名クイズではコード名が問題として出ているので使わない */
+      function hardApplies(kind, src){ return kind === "ear" && !!src && src.chordNameQuiz === "on"; }
+      function bestFor(kind, level, hard){
+        var store = bestMemory[kind] && bestMemory[kind][hard ? "hard" : "plain"];
+        return (store && store[level]) || 0;
+      }
+      /* 難易度選択画面用：次に遊ぶ設定（settingsMemory）側のベスト */
+      function curBest(){ return bestFor(state.kind, state.level, hardApplies(state.kind, settingsMemory)); }
+      /* ゲーム中・結果用：ゲーム開始時に固定した設定（gameSettings）側のベスト */
+      function curBestGame(){ return bestFor(state.kind, state.level, hardApplies(state.kind, gameSettings)); }
+
+      /* ================= 設定保存（ベストスコアとは別キー） ================= */
+      var SETTINGS_KEY = "four-chord-quiz-settings-v1";
+      var DEFAULT_SETTINGS = { playLimit: "unlimited", playMode: "withSingles", refTone: "cfOnly", spellingJudge: "strict", chordNameQuiz: "off" };
+      var VALID_LIMITS = ["unlimited", 1, 3, 5];
+      var VALID_MODES = ["withSingles", "chordOnly", "singleButtons"];
+      var VALID_REF_TONES = ["cfOnly", "all", "none"];
+      var VALID_SPELLINGS = ["strict", "pitchOnly"];
+      var VALID_CHORD_NAME = ["off", "on"];
+      var settingsMemory = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz };
+      /* ゲーム開始時に読み込んで固定するスナップショット */
+      var gameSettings = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz };
+      function snapshotSettings(){
+        return { playLimit: settingsMemory.playLimit, playMode: settingsMemory.playMode, refTone: settingsMemory.refTone, spellingJudge: settingsMemory.spellingJudge, chordNameQuiz: settingsMemory.chordNameQuiz };
+      }
+      function loadSettings(){
+        try {
+          var raw = window.localStorage.getItem(SETTINGS_KEY);
+          if (raw){
+            var parsed = JSON.parse(raw);
+            if (VALID_LIMITS.indexOf(parsed.playLimit) >= 0) settingsMemory.playLimit = parsed.playLimit;
+            if (VALID_MODES.indexOf(parsed.playMode) >= 0) settingsMemory.playMode = parsed.playMode;
+            if (VALID_REF_TONES.indexOf(parsed.refTone) >= 0) settingsMemory.refTone = parsed.refTone;
+            if (VALID_SPELLINGS.indexOf(parsed.spellingJudge) >= 0) settingsMemory.spellingJudge = parsed.spellingJudge;
+            if (VALID_CHORD_NAME.indexOf(parsed.chordNameQuiz) >= 0) settingsMemory.chordNameQuiz = parsed.chordNameQuiz;
+          }
+        } catch (e) { /* 不正値・読み込み失敗時は既定値のままメモリ保持で継続 */ }
+        /* 保存値の移行：旧「単音つき」(withSingles) は新「単音つき」に、
+           旧「単音なし」(chordOnly) は新「和音だけ」(chordOnly) に対応する。
+           どちらも値がそのまま新形式でも有効なため、検証を通った値を
+           そのまま採用し、不正値・未保存は既定の「単音つき」のままにする。
+           読み込み時に新形式で保存し直す */
+        gameSettings = snapshotSettings();
+        saveSettings();
+      }
+      /* ---- 基準音の判定：音名文字列でなく pitch class で判定する ----
+         C = 0, F = 5。鍵盤では C3・F3・C4・F4 が該当する */
+      function isPcAllowed(pc){
+        if (gameSettings.refTone === "all") return true;
+        if (gameSettings.refTone === "none") return false;
+        return pc === 0 || pc === 5;
+      }
+      function isMidiAllowed(midi){
+        return isPcAllowed(((midi % 12) + 12) % 12);
+      }
+      function saveSettings(){
+        try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsMemory)); }
+        catch (e) { /* 保存に失敗してもメモリ保持で継続 */ }
+      }
+
+      /* ================= オーディオ ================= */
+      var actx = null, masterGain = null;
+      function ensureAudio(){
+        if (!actx){
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          actx = new AC();
+          masterGain = actx.createGain();
+          /* 前段（マスター側）は 0.2 → 0.3 に適度に上げる */
+          masterGain.gain.value = 0.3;
+          var comp = actx.createDynamicsCompressor();
+          comp.threshold.value = -18;
+          comp.knee.value = 22;
+          comp.ratio.value = 8;
+          masterGain.connect(comp);
+          /* 音量の配分：後段ゲインは当初比で約3倍（3.0）にし、前段と合わせて
+             前回の2倍からさらに約2倍の体感を目指す。後段だけを4倍にすると
+             割れるため、最終段にリミッターを置いてクリップを防ぐ */
+          var outGain = actx.createGain();
+          outGain.gain.value = 3.0;
+          comp.connect(outGain);
+          var limiter = actx.createDynamicsCompressor();
+          limiter.threshold.value = -1;
+          limiter.knee.value = 0;
+          limiter.ratio.value = 20;
+          limiter.attack.value = 0;
+          limiter.release.value = 0.25;
+          outGain.connect(limiter);
+          limiter.connect(actx.destination);
+        }
+        if (actx.state !== "running"){
+          try { actx.resume(); } catch (e) {}
+        }
+        return true;
+      }
+      /* エンジンが実際に running になるまで待つ。
+         iOS の WebView では resume() が非同期で、suspended／interrupted のまま
+         発音を予約すると無音になり、終了コールバックも来ずに固まる。
+         再生は必ずこの Promise が解決してから予約すること。
+         1.2秒待っても起きなければ false（その回は鳴らさず、回数も消費しない） */
+      var audioReadyPromise = null;
+      function ensureAudioReady(){
+        if (!ensureAudio()) return Promise.resolve(false);
+        if (actx.state === "running") return Promise.resolve(true);
+        if (audioReadyPromise) return audioReadyPromise;
+        audioReadyPromise = new Promise(function(resolve){
+          var done = false;
+          function finish(ok){
+            if (done) return;
+            done = true;
+            audioReadyPromise = null;
+            resolve(ok);
+          }
+          var timer = setTimeout(function(){ finish(actx.state === "running"); }, 1200);
+          function onState(){
+            if (actx.state === "running"){ clearTimeout(timer); finish(true); }
+          }
+          if (actx.addEventListener) actx.addEventListener("statechange", onState);
+          var p = null;
+          try { p = actx.resume(); } catch (e) {}
+          if (p && typeof p.then === "function"){
+            p.then(function(){
+              if (actx.state === "running"){ clearTimeout(timer); finish(true); }
+            }, function(){ /* statechange／タイムアウト側の判定に任せる */ });
+          }
+        });
+        return audioReadyPromise;
+      }
+      function playTone(midi, peak, dur, when, decayScale, onVoiceEnd){
+        var t = (typeof when === "number") ? when : actx.currentTime;
+        var mid = 0.35 * (decayScale || 1); /* 減衰カーブの中間点も比例させる */
+        var freq = 440 * Math.pow(2, (midi - 69) / 12);
+        var filter = actx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = Math.min(6500, Math.max(900, freq * 7));
+        filter.Q.value = 0.3;
+        var g = actx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(peak, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(peak * 0.32, t + mid);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        filter.connect(g);
+        g.connect(masterGain);
+        var partials = [
+          { mult:1, gain:1.0,  type:"sine" },
+          { mult:2, gain:0.42, type:"sine" },
+          { mult:3, gain:0.16, type:"sine" },
+          { mult:4, gain:0.06, type:"triangle" }
+        ];
+        var voice = { oscs:[], gainNode:g, ended:false };
+        liveVoices.push(voice);
+        var endedCount = 0;
+        partials.forEach(function(p){
+          var osc = actx.createOscillator();
+          osc.type = p.type;
+          osc.frequency.value = freq * p.mult;
+          var og = actx.createGain();
+          og.gain.value = p.gain;
+          osc.connect(og);
+          og.connect(filter);
+          voice.oscs.push(osc);
+          osc.onended = function(){
+            endedCount++;
+            if (endedCount < partials.length || voice.ended) return;
+            voice.ended = true;
+            var vi = liveVoices.indexOf(voice);
+            if (vi >= 0) liveVoices.splice(vi, 1);
+            if (onVoiceEnd) onVoiceEnd();
+          };
+          osc.start(t);
+          osc.stop(t + dur + 0.05);
+        });
+        return voice;
+      }
+      /* ---- 和音の再生シーケンス ----
+         構成音を低い順に単発（0.45秒間隔）→ 1拍（0.6秒）空ける → 和音全体（3.6秒） */
+      var SEQ_STEP = 0.45;      /* 単発どうしの間隔 */
+      var SEQ_NOTE_DUR = 1.2;   /* 単発1音の減衰（従来0.6秒の2倍） */
+      var SEQ_NOTE_PEAK = 0.6;  /* 単発のゲイン（和音の1音分より少し大きめ） */
+      var SEQ_BEAT = 0.6;       /* 和音までの1拍 */
+      var CHORD_DUR = 3.6;      /* 和音全体の持続（従来1.8秒の倍） */
+      var liveVoices = [];      /* 再生中の音源（停止・終了判定用） */
+      var refVoices = {};       /* 基準音ボタンで鳴らしている音源（MIDI番号→voice、連打で止め直す用） */
+      var chordPlaying = false;
+      var chordStartPending = false; /* エンジンの起き上がり待ち（予約前）かどうか */
+      var chordPlaySeq = 0;     /* 再生セッション識別（停止後の遅延コールバック無効化用） */
+      function stopChordPlayback(){
+        chordPlaySeq++;
+        chordPlaying = false;
+        chordStartPending = false;
+        selectionVoice = null;
+        refVoices = {};
+        if (actx){
+          var now = actx.currentTime;
+          liveVoices.slice().forEach(function(v){
+            try { v.gainNode.gain.cancelScheduledValues(now); } catch (e) {}
+            try { v.gainNode.gain.setTargetAtTime(0.0001, now, 0.03); } catch (e) {}
+            v.oscs.forEach(function(o){ try { o.stop(now + 0.15); } catch (e) {} });
+          });
+        }
+        refreshPlayButtons();
+      }
+      /* onStarted は「実際に鳴り始めた時」にだけ呼ばれる（試聴回数の消費用）。
+         エンジンが起き上がらなかった回では呼ばれないので、無音で回数を失わない */
+      function playChordSequence(notes, mode, onStarted){
+        if (chordPlaying || chordStartPending || !ensureAudio()) return;
+        chordStartPending = true;
+        var seq = ++chordPlaySeq;
+        refreshPlayButtons();
+        ensureAudioReady().then(function(ok){
+          if (seq !== chordPlaySeq) return; /* 待ち時間中に停止／画面遷移した */
+          chordStartPending = false;
+          if (!ok){ refreshPlayButtons(); return; }
+          chordPlaying = true;
+          refreshPlayButtons();
+          var sorted = notes.slice().sort(function(a, b){ return a - b; });
+          var t0 = actx.currentTime + 0.05;
+          var pending = 0;
+          function voiceDone(){
+            if (seq !== chordPlaySeq) return;
+            pending--;
+            if (pending <= 0){
+              chordPlaying = false;
+              refreshPlayButtons();
+            }
+          }
+          var chordStart;
+          if (mode === "chordOnly"){
+            /* 和音だけ：和音全体だけをすぐ鳴らす（長さは同じ3.6秒） */
+            chordStart = t0;
+          } else {
+            /* 単音つき：構成音を低い順に1音ずつ単発で */
+            sorted.forEach(function(m, i){
+              pending++;
+              playTone(m, SEQ_NOTE_PEAK, SEQ_NOTE_DUR, t0 + i * SEQ_STEP, SEQ_NOTE_DUR / 1.8, voiceDone);
+            });
+            /* 1拍空けて和音全体（減衰カーブも倍に比例） */
+            chordStart = t0 + (sorted.length - 1) * SEQ_STEP + SEQ_BEAT;
+          }
+          var per = 0.85 / Math.sqrt(sorted.length);
+          sorted.forEach(function(m){
+            pending++;
+            playTone(m, per, CHORD_DUR, chordStart, CHORD_DUR / 1.8, voiceDone);
+          });
+          if (onStarted) onStarted();
+          /* ウォッチドッグ：万一終了コールバックが来なくても、
+             予定の再生時間＋余裕で必ずロックを解除する（「再生中…」固まり防止） */
+          var totalSec = (mode === "chordOnly")
+            ? CHORD_DUR
+            : (sorted.length - 1) * SEQ_STEP + SEQ_BEAT + CHORD_DUR;
+          setTimeout(function(){
+            if (seq === chordPlaySeq && chordPlaying){
+              chordPlaying = false;
+              refreshPlayButtons();
+            }
+          }, (totalSec + 2) * 1000);
+        });
+      }
+      function playChordSound(notes, onStarted){
+        /* 聴き方はゲーム開始時に固定した設定を使う（答え合わせ側も同じ）。
+           単音つき＝シーケンス、和音だけ／単発ボタン＝和音のみ */
+        playChordSequence(notes, gameSettings.playMode === "withSingles" ? "withSingles" : "chordOnly", onStarted);
+      }
+      /* 単発ボタン用：単音のリードインなしで和音全体だけを鳴らす（約3.6秒） */
+      function playChordOnlySound(notes, onStarted){
+        playChordSequence(notes, "chordOnly", onStarted);
+      }
+      function playSingleSound(midi){
+        if (!ensureAudio()) return;
+        ensureAudioReady().then(function(ok){
+          if (!ok) return;
+          /* 単音タップの減衰は従来（1.4秒）の2倍：持続2.8秒、減衰カーブも2倍に比例 */
+          playTone(midi, 0.8, 2.8, undefined, 2);
+        });
+      }
+      /* ---- 基準音ボタン（C4／F4）の単音 ----
+         同じボタンの連打では、前の音を止めてから鳴らし直す。
+         別のボタンの音は止めない（CとFを続けて鳴らして比べられる） */
+      var REF_TONE_C = 60; /* C4 */
+      var REF_TONE_F = 65; /* F4 */
+      function stopRefVoice(midi){
+        var v = refVoices[midi];
+        if (!v) return;
+        delete refVoices[midi];
+        if (v.ended || !actx) return;
+        var now = actx.currentTime;
+        try { v.gainNode.gain.cancelScheduledValues(now); } catch (e) {}
+        try { v.gainNode.gain.setTargetAtTime(0.0001, now, 0.03); } catch (e) {}
+        v.oscs.forEach(function(o){ try { o.stop(now + 0.15); } catch (e) {} });
+      }
+      function playRefTone(midi){
+        if (!ensureAudio()) return;
+        ensureAudioReady().then(function(ok){
+          if (!ok) return;
+          stopRefVoice(midi);
+          var voice = playTone(midi, 0.8, 2.8, undefined, 2, function(){
+            if (refVoices[midi] === voice) delete refVoices[midi];
+          });
+          if (voice) refVoices[midi] = voice;
+        });
+      }
+      /* 回答ボタンは設定にかかわらず常に無音（音が答えのヒントになるため）。
+         そのため構成音ボタン用の再生は持たない。selectionVoice は
+         stopChordPlayback からの参照用に残す（常に null） */
+      var selectionVoice = null;
+
+      /* ================= 鍵盤 ================= */
+      function isBlack(midi){ return [1,3,6,8,10].indexOf(midi % 12) >= 0; }
+
+      /* opts: { playable, highlights: {midi: tintColor}, labels: bool, decoTints: {whiteIndex: color},
+                 allowedMidis: [midi,...] }
+         playable な鍵盤では、鳴らせる鍵だけを有効にする。通常は基準音の設定
+         （UI側の判定）で決めるが、allowedMidis が渡された時はその実音高
+         （そのオクターブのその鍵）だけを有効にする（答え合わせ画面用：
+         基準音設定にかかわらず正解の構成音だけが鳴る）。
+         音声エンジン側では絞り込まないので、和音再生は巻き込まれない */
+      function buildKeyboard(el, opts){
+        opts = opts || {};
+        el.innerHTML = "";
+        var whitesWrap = document.createElement("div");
+        whitesWrap.className = "kb-whites";
+        el.appendChild(whitesWrap);
+        var whiteIndex = -1;
+        for (var m = KB_MIN; m <= KB_MAX; m++){
+          (function(midi){
+            var allowed = !opts.playable || (opts.allowedMidis ? opts.allowedMidis.indexOf(midi) >= 0 : isMidiAllowed(midi));
+            if (!isBlack(midi)){
+              whiteIndex++;
+              var w = document.createElement("button");
+              w.type = "button";
+              w.className = "key-white" + (allowed ? "" : " key-disabled");
+              w.setAttribute("aria-label", NOTE_NAMES[midi % 12] + Math.floor(midi / 12 - 1));
+              if (!allowed) w.setAttribute("aria-disabled", "true");
+              w.tabIndex = (opts.playable && allowed) ? 0 : -1;
+              if (opts.decoTints && opts.decoTints[whiteIndex]){
+                w.style.background = opts.decoTints[whiteIndex];
+              }
+              if (opts.highlights && opts.highlights[midi]){
+                w.style.background = opts.highlights[midi];
+              }
+              if (opts.labels){
+                var lab = document.createElement("span");
+                lab.className = "key-note-label";
+                lab.textContent = NOTE_NAMES[midi % 12];
+                w.appendChild(lab);
+              }
+              if (opts.playable && allowed) attachKey(w, midi);
+              whitesWrap.appendChild(w);
+            } else {
+              var b = document.createElement("button");
+              b.type = "button";
+              b.className = "key-black" + (allowed ? "" : " key-disabled");
+              b.setAttribute("aria-label", NOTE_NAMES[midi % 12] + Math.floor(midi / 12 - 1));
+              if (!allowed) b.setAttribute("aria-disabled", "true");
+              b.tabIndex = (opts.playable && allowed) ? 0 : -1;
+              b.style.left = ((whiteIndex + 1) / 14 * 100) + "%";
+              if (opts.highlights && opts.highlights[midi]){
+                b.style.background = opts.highlights[midi];
+                b.style.borderColor = opts.highlights[midi];
+              }
+              if (opts.labels){
+                var blab = document.createElement("span");
+                blab.className = "key-note-label";
+                blab.textContent = NOTE_NAMES[midi % 12];
+                if (opts.highlights && opts.highlights[midi]) blab.style.color = "#4A4A55";
+                b.appendChild(blab);
+              }
+              if (opts.playable && allowed) attachKey(b, midi);
+              el.appendChild(b);
+            }
+          })(m);
+        }
+      }
+      function attachKey(keyEl, midi){
+        keyEl.addEventListener("pointerdown", function(e){
+          e.preventDefault();
+          keyEl.classList.add("pressed");
+          playSingleSound(midi);
+        });
+        ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+          keyEl.addEventListener(ev, function(){ keyEl.classList.remove("pressed"); });
+        });
+      }
+
+      /* ================= ゲーム状態 ================= */
+      var state = {
+        kind: "ear",        /* ear＝耳で当てる／name＝コード名から当てる */
+        level: "easy",
+        lastLevel: { ear: "easy", name: "easy" },
+        qIndex: 0,
+        score: 0,
+        correctCount: 0,
+        streak: 0,
+        playsLeft: MAX_PLAYS,
+        playsUnlimited: true,
+        current: null,      /* {root, type} */
+        selection: [],      /* 組み立てた音名 {letter, acc} の配列 */
+        activeChip: -1,     /* ♯/♭で直せるアクティブなチップの位置（なしは -1） */
+        chordRoot: null,    /* 激ムズ：コード名のルート {letter, acc}（未選択は null） */
+        chordQuality: null, /* 激ムズ：質グループの部品 maj/m/mb5/aug/dim（未選択は null） */
+        chordSeventh: null, /* 激ムズ：7thグループの部品 7/maj7（未選択は null） */
+        needCount: 3,       /* この問題で選ぶ構成音の数（3和音=3／4和音=4） */
+        answered: false,    /* 「答える」の二重判定防止 */
+        prevKey: ""
+      };
+
+      function genQuestion(){
+        var typeKeys = LEVELS[state.level].types;
+        /* 耳で当てるは従来どおり F3〜C4。コード名から当てるは12音ぜんぶ（C3〜B3）で、
+           ルートの綴りは spellChord が変化記号の少ない自然な側を選ぶ */
+        var rootMin = state.kind === "name" ? NAME_ROOT_MIN : ROOT_MIN;
+        var rootMax = state.kind === "name" ? NAME_ROOT_MAX : ROOT_MAX;
+        var root, type, guard = 0;
+        do {
+          root = randInt(rootMin, rootMax);
+          type = typeKeys[Math.floor(Math.random() * typeKeys.length)];
+          guard++;
+        } while (root + ":" + type === state.prevKey && guard < 30);
+        state.prevKey = root + ":" + type;
+        return { correct:{ root:root, type:type } };
+      }
+
+      /* ================= 画面制御 ================= */
+      var screens = {
+        start: document.getElementById("screen-start"),
+        levels: document.getElementById("screen-levels"),
+        settings: document.getElementById("screen-settings"),
+        quiz: document.getElementById("screen-quiz"),
+        answer: document.getElementById("screen-answer"),
+        result: document.getElementById("screen-result")
+      };
+      function showScreen(name){
+        stopChordPlayback(); /* 遷移時は再生中の音を止めてから */
+        Object.keys(screens).forEach(function(k){
+          screens[k].classList.toggle("active", k === name);
+        });
+        window.scrollTo(0, 0);
+      }
+
+      var el = {
+        bestScore: document.getElementById("best-score"),
+        qNum: document.getElementById("q-num"),
+        qScore: document.getElementById("q-score"),
+        qStreak: document.getElementById("q-streak"),
+        progress: document.getElementById("progress-fill"),
+        quizPlayZone: document.getElementById("quiz-play-zone"),
+        chordQuestionZone: document.getElementById("chord-question-zone"),
+        questionChordName: document.getElementById("question-chord-name"),
+        btnPlay: document.getElementById("btn-play"),
+        btnPlayAnswer: document.getElementById("btn-play-answer"),
+        quizSingleZone: document.getElementById("quiz-single-zone"),
+        quizSingleCaption: document.getElementById("quiz-single-caption"),
+        quizSingleRow: document.getElementById("quiz-single-row"),
+        answerSingleZone: document.getElementById("answer-single-zone"),
+        answerSingleRow: document.getElementById("answer-single-row"),
+        playCount: document.getElementById("play-count"),
+        quizKb: document.getElementById("quiz-kb"),
+        quizKbCaption: document.getElementById("quiz-kb-caption"),
+        refToneZone: document.getElementById("ref-tone-zone"),
+        btnRefC: document.getElementById("btn-ref-c"),
+        btnRefF: document.getElementById("btn-ref-f"),
+        chipRow: document.getElementById("chip-row"),
+        letterGrid: document.getElementById("letter-grid"),
+        btnSharp: document.getElementById("btn-sharp"),
+        btnFlat: document.getElementById("btn-flat"),
+        selectGuide: document.getElementById("select-guide"),
+        selectMsg: document.getElementById("select-msg"),
+        btnConfirm: document.getElementById("btn-confirm"),
+        aNum: document.getElementById("a-num"),
+        aScore: document.getElementById("a-score"),
+        aStreak: document.getElementById("a-streak"),
+        verdict: document.getElementById("verdict-badge"),
+        verdictNote: document.getElementById("verdict-note"),
+        answerName: document.getElementById("answer-name"),
+        answerNotes: document.getElementById("answer-notes"),
+        answerDegrees: document.getElementById("answer-degrees"),
+        answerKb: document.getElementById("answer-kb"),
+        yourAnswer: document.getElementById("your-answer"),
+        breakdown: document.getElementById("answer-breakdown"),
+        btnNext: document.getElementById("btn-next"),
+        chordZone: document.getElementById("chord-name-zone"),
+        chordDisplayName: document.getElementById("chord-display-name"),
+        btnChordClear: document.getElementById("btn-chord-clear"),
+        chordLetterGrid: document.getElementById("chord-letter-grid"),
+        qualityBtns: document.getElementById("quality-btns"),
+        seventhBtns: document.getElementById("seventh-btns"),
+        seventhGroup: document.getElementById("seventh-group"),
+        btnChordSharp: document.getElementById("btn-chord-sharp"),
+        btnChordFlat: document.getElementById("btn-chord-flat"),
+        chordSelectMsg: document.getElementById("chord-select-msg"),
+        chordAnswerZone: document.getElementById("chord-answer-zone"),
+        chordVerdict: document.getElementById("chord-verdict"),
+        chordYourLine: document.getElementById("chord-your-line"),
+        chordCorrectLine: document.getElementById("chord-correct-line"),
+        chordBonusLine: document.getElementById("chord-bonus-line"),
+        chordNoteLine: document.getElementById("chord-note-line"),
+        resultMsg: document.getElementById("result-msg"),
+        resultScore: document.getElementById("result-score"),
+        resultCorrect: document.getElementById("result-correct"),
+        resultBest: document.getElementById("result-best"),
+        newBest: document.getElementById("new-best")
+      };
+
+      function updateBestLine(){
+        el.bestScore.textContent = curBest();
+      }
+      /* クイズ表示バッジ（問題・答え合わせ共通） */
+      function setModeBadge(badgeEl){
+        if (!badgeEl) return;
+        badgeEl.querySelector(".mbadge-text").textContent =
+          QUIZ_KINDS[state.kind].name + "・" + LEVELS[state.level].name;
+        badgeEl.querySelector(".mbadge-dot").style.background = QUIZ_KINDS[state.kind].dot;
+      }
+      /* 難易度選択画面を現在のクイズで描く（難易度は両クイズ共通） */
+      function renderLevelScreen(){
+        var kind = QUIZ_KINDS[state.kind];
+        document.getElementById("level-kind-title").textContent = kind.name;
+        document.getElementById("level-kind-sub").textContent = kind.sub;
+        var list = document.getElementById("level-list");
+        list.innerHTML = "";
+        Object.keys(LEVELS).forEach(function(lk){
+          var meta = LEVELS[lk];
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "level-btn" + (lk === state.level ? " selected" : "");
+          btn.dataset.level = lk;
+          var dot = document.createElement("span");
+          dot.className = "lv-dot";
+          dot.style.background = meta.dot;
+          var name = document.createElement("span");
+          name.className = "lv-name";
+          name.textContent = meta.name;
+          var desc = document.createElement("span");
+          desc.className = "lv-desc";
+          desc.textContent = meta.desc;
+          btn.appendChild(dot);
+          btn.appendChild(name);
+          btn.appendChild(desc);
+          list.appendChild(btn);
+        });
+        updateBestLine();
+      }
+      function selectKind(kindKey){
+        if (!QUIZ_KINDS[kindKey]) return;
+        state.lastLevel[state.kind] = state.level; /* 今のクイズの選択を覚えておく */
+        state.kind = kindKey;
+        /* そのクイズで前回選んだ難易度を復元（なければやさしい） */
+        var remembered = state.lastLevel[kindKey];
+        state.level = LEVELS[remembered] ? remembered : "easy";
+        renderLevelScreen();
+        showScreen("levels");
+      }
+      function updateQuizHeader(){
+        el.qNum.textContent = state.qIndex + 1;
+        el.qScore.textContent = state.score;
+        el.qStreak.textContent = state.streak;
+        el.progress.style.width = (state.qIndex / TOTAL_Q * 100) + "%";
+      }
+      /* 再生ボタンのロック／ラベルを共通管理（両ボタン同時ロック） */
+      function refreshPlayButtons(){
+        var qLabel = el.btnPlay.querySelector(".play-label");
+        var aLabel = el.btnPlayAnswer.querySelector(".play-label");
+        if (chordPlaying || chordStartPending){
+          el.btnPlay.disabled = true;
+          el.btnPlayAnswer.disabled = true;
+          el.btnPlay.classList.add("playing");
+          el.btnPlayAnswer.classList.add("playing");
+          if (qLabel) qLabel.textContent = "再生中…";
+          if (aLabel) aLabel.textContent = "再生中…";
+        } else {
+          el.btnPlay.disabled = !state.playsUnlimited && state.playsLeft <= 0;
+          el.btnPlayAnswer.disabled = false;
+          el.btnPlay.classList.remove("playing");
+          el.btnPlayAnswer.classList.remove("playing");
+          if (qLabel) qLabel.textContent = "和音を聴く";
+          if (aLabel) aLabel.textContent = "正解の和音を聴く";
+        }
+      }
+      function updatePlayCount(){
+        if (state.playsUnlimited){
+          el.playCount.textContent = "何回でも聴けるよ";
+        } else if (state.playsLeft > 0){
+          el.playCount.innerHTML = "あと <span class=\"cnt\">" + state.playsLeft + "</span> 回 聴けるよ";
+        } else {
+          el.playCount.textContent = "この問題の再生はおしまい";
+        }
+        refreshPlayButtons();
+        updateQuizSingleChordState();
+      }
+
+      /* ---------- 単発ボタン（1音目〜・和音） ---------- */
+      var quizSingleChordBtn = null;
+      function updateQuizSingleChordState(){
+        if (!quizSingleChordBtn) return;
+        quizSingleChordBtn.disabled = !state.playsUnlimited && state.playsLeft <= 0;
+      }
+      function sortedCurrentNotes(){
+        if (!state.current) return [];
+        return chordNotes(state.current.root, state.current.type).slice().sort(function(a, b){ return a - b; });
+      }
+      /* row に単発ボタンを並べる。isAnswer=true の時は復習用として回数無制限で常に全ボタンを出す。
+         問題画面では「単発ボタン」モードの時だけこの行を出す（startQuestion で出し分ける）。
+         表示ラベルは数字だけにし、読み上げ用ラベルには「○音目」を残す */
+      function buildSingleButtons(row, isAnswer){
+        if (!row) return;
+        row.innerHTML = "";
+        var notes = sortedCurrentNotes();
+        var showSingles = true;
+        if (!isAnswer && el.quizSingleCaption){
+          el.quizSingleCaption.textContent = "1音ずつ聴く（和音ボタンは試聴回数を使うよ）";
+        }
+        if (showSingles){
+          notes.forEach(function(midi, i){
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "single-btn";
+            btn.textContent = String(i + 1);
+            btn.setAttribute("aria-label", (i + 1) + "音目だけを聴く");
+            btn.addEventListener("click", function(){
+              /* 再生中のシーケンス等は止めてから鳴らす。回数は消費しない */
+              stopChordPlayback();
+              playSingleSound(midi);
+            });
+            row.appendChild(btn);
+          });
+        }
+        var chordBtn = document.createElement("button");
+        chordBtn.type = "button";
+        chordBtn.className = "single-btn chord-single";
+        chordBtn.textContent = "和音";
+        chordBtn.setAttribute("aria-label", "和音だけを聴く");
+        chordBtn.addEventListener("click", function(){
+          if (!isAnswer && !state.playsUnlimited && state.playsLeft <= 0) return;
+          stopChordPlayback();
+          /* 試聴回数は、実際に鳴り始めた時だけ消費する */
+          playChordOnlySound(sortedCurrentNotes(), function(){
+            if (isAnswer) return;
+            if (!state.playsUnlimited) state.playsLeft--;
+            updatePlayCount();
+          });
+        });
+        row.appendChild(chordBtn);
+        if (!isAnswer){
+          quizSingleChordBtn = chordBtn;
+          updateQuizSingleChordState();
+        }
+      }
+
+      function startQuestion(){
+        var q = genQuestion();
+        setModeBadge(document.getElementById("q-mode-badge"));
+        state.current = q.correct;
+        /* 問題が切り替わるたびに組み立て状態をリセットする */
+        state.selection = [];
+        state.activeChip = -1;
+        state.chordRoot = null;
+        state.chordQuality = null;
+        state.chordSeventh = null;
+        state.answered = false;
+        state.needCount = curTypes()[state.current.type].iv.length;
+        state.playsUnlimited = gameSettings.playLimit === "unlimited";
+        state.playsLeft = state.playsUnlimited ? 0 : gameSettings.playLimit;
+        updateQuizHeader();
+        var isNameQuiz = state.kind === "name";
+        /* コード名から当てる：コード名だけを大きく出し、答える前は音を出さない。
+           試聴・単発ボタン・鍵盤・基準音は出さず、激ムズも効かせない
+           （buildChordNameZone 側の isHardGame で止める）。回答ボタンは元々無音 */
+        el.chordQuestionZone.hidden = !isNameQuiz;
+        el.questionChordName.textContent = isNameQuiz
+          ? chordName(state.current.root, state.current.type) : "";
+        el.quizPlayZone.hidden = isNameQuiz;
+        if (isNameQuiz){
+          if (el.quizSingleZone) el.quizSingleZone.hidden = true;
+          el.quizSingleRow.innerHTML = "";
+          quizSingleChordBtn = null;
+          el.quizKb.classList.add("kb-hidden");
+          el.quizKb.innerHTML = "";
+          if (el.quizKbCaption) el.quizKbCaption.classList.add("kb-hidden");
+          if (el.refToneZone) el.refToneZone.hidden = true;
+        } else {
+          /* 聴き方モードで問題画面の再生まわりを出し分ける：
+             単音つき／和音だけ＝大きな「和音を聴く」だけ（単発ボタン行は出さない）
+             単発ボタン＝大きなボタンの代わりに数字＋和音のボタン行を出す。
+             試聴回数の残り表示（play-count）はボタン行の近くに出るよう、
+             再生ゾーン内にそのまま残す */
+          var isSingleMode = gameSettings.playMode === "singleButtons";
+          el.btnPlay.hidden = isSingleMode;
+          if (el.quizSingleZone) el.quizSingleZone.hidden = !isSingleMode;
+          if (isSingleMode) buildSingleButtons(el.quizSingleRow, false);
+          else {
+            el.quizSingleRow.innerHTML = "";
+            quizSingleChordBtn = null;
+          }
+          updatePlayCount();
+          /* 問題画面の基準音エリア：
+             「CとFだけ」→ フリー鍵盤は出さず、大きな基準音ボタン（C4／F4）を出す
+             「全部の音」→ 従来どおりフリー鍵盤を出す
+             「鳴らさない」→ 何も出さない */
+          var refMode = gameSettings.refTone;
+          var showKb = refMode === "all";
+          var showRef = refMode === "cfOnly";
+          el.quizKb.classList.toggle("kb-hidden", !showKb);
+          if (el.quizKbCaption){
+            el.quizKbCaption.classList.toggle("kb-hidden", !showKb);
+            if (showKb) el.quizKbCaption.textContent = "鍵盤はぜんぶ鳴らせるよ。聴き比べて探してみて";
+          }
+          if (showKb) buildKeyboard(el.quizKb, { playable:true });
+          else el.quizKb.innerHTML = "";
+          if (el.refToneZone) el.refToneZone.hidden = !showRef;
+        }
+        /* 文字ボタン（C〜B）を並べる（タップしても音は鳴らない） */
+        el.letterGrid.innerHTML = "";
+        LETTERS.forEach(function(L){
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "letter-btn";
+          btn.dataset.letter = L;
+          btn.setAttribute("aria-label", L);
+          var name = document.createElement("span");
+          name.textContent = L;
+          btn.appendChild(name);
+          btn.addEventListener("click", function(){ addLetter(L, btn); });
+          el.letterGrid.appendChild(btn);
+        });
+        el.selectMsg.textContent = "";
+        buildChordNameZone();
+        updateSelectionUI();
+        showScreen("quiz");
+      }
+
+      function selectionPc(i){ return spelledPc(state.selection[i].letter, state.selection[i].acc); }
+      /* 同じ pitch class のチップが既にあるか（except は対象外にする位置） */
+      function findChipByPc(pc, except){
+        for (var i = 0; i < state.selection.length; i++){
+          if (i !== except && selectionPc(i) === pc) return i;
+        }
+        return -1;
+      }
+      function shakeEl(elm){
+        elm.classList.remove("blocked");
+        void elm.offsetWidth;
+        elm.classList.add("blocked");
+        setTimeout(function(){ elm.classList.remove("blocked"); }, 350);
+      }
+
+      function updateSelectionUI(){
+        /* 選択チップ列を描く */
+        el.chipRow.innerHTML = "";
+        if (!state.selection.length){
+          var empty = document.createElement("span");
+          empty.className = "chip-empty";
+          empty.textContent = "まだ音を選んでないよ";
+          el.chipRow.appendChild(empty);
+        }
+        state.selection.forEach(function(tone, i){
+          var chip = document.createElement("span");
+          chip.className = "note-chip-sel" + (i === state.activeChip ? " active" : "");
+          var main = document.createElement("button");
+          main.type = "button";
+          main.className = "chip-main";
+          main.textContent = spelledName(tone);
+          main.setAttribute("aria-label", spelledName(tone) + " をアクティブにする");
+          main.addEventListener("click", function(){
+            if (state.answered) return;
+            state.activeChip = i;
+            el.selectMsg.textContent = "";
+            updateSelectionUI();
+          });
+          var x = document.createElement("button");
+          x.type = "button";
+          x.className = "chip-x";
+          x.textContent = "✕";
+          x.setAttribute("aria-label", spelledName(tone) + " を取り消す");
+          x.addEventListener("click", function(){ removeChip(i); });
+          chip.appendChild(main);
+          chip.appendChild(x);
+          el.chipRow.appendChild(chip);
+        });
+        /* ♯／♭ボタン：アクティブなチップの変化記号が上限・下限なら無効化する */
+        var act = state.activeChip >= 0 ? state.selection[state.activeChip] : null;
+        el.btnSharp.disabled = !act || act.acc >= 2;
+        el.btnFlat.disabled = !act || act.acc <= -2;
+        /* 満杯の時は文字ボタンを薄くして「もう増えない」ことが分かるようにする */
+        el.letterGrid.classList.toggle("is-full", state.selection.length >= state.needCount);
+        var remain = state.needCount - state.selection.length;
+        el.selectGuide.textContent = remain > 0
+          ? "構成音を" + state.needCount + "個 組み立ててね（あと" + remain + "個）"
+          : "構成音を" + state.needCount + "個 組み立てたよ！「答える」を押してね";
+        refreshConfirmState();
+      }
+
+      /* 「答える」は構成音が必要個数そろい、かつ激ムズの時は
+         コード名のルートとタイプが両方そろったら押せる */
+      function refreshConfirmState(){
+        var remain = state.needCount - state.selection.length;
+        var hardOk = !isHardGame() || (!!state.chordRoot && composedTypeKey() !== null);
+        el.btnConfirm.disabled = state.answered || remain !== 0 || !hardOk;
+      }
+      function isHardGame(){ return hardApplies(state.kind, gameSettings); }
+
+      function addLetter(L, btn){
+        if (state.answered) return;
+        /* 回答まわりは常に無音：組み立て操作だけを行う（音が答えのヒントになるため） */
+        if (state.selection.length >= state.needCount){
+          el.selectMsg.textContent = "もう" + state.needCount + "個選んでるよ。変えたい時はチップの ✕ で外してね";
+          shakeEl(btn);
+          return;
+        }
+        if (findChipByPc(spelledPc(L, 0), -1) >= 0){
+          el.selectMsg.textContent = "その音はもう選んでるよ（同じ高さの音は1つだけだよ）";
+          shakeEl(btn);
+          return;
+        }
+        state.selection.push({ letter: L, acc: 0 });
+        state.activeChip = state.selection.length - 1;
+        el.selectMsg.textContent = "";
+        updateSelectionUI();
+      }
+
+      /* ♯で +1／♭で -1：アクティブなチップの変化記号を後付けで変える */
+      function applyAccidental(delta, btn){
+        if (state.answered) return;
+        var i = state.activeChip;
+        if (i < 0 || !state.selection[i]) return;
+        var tone = state.selection[i];
+        var next = tone.acc + delta;
+        if (next < -2 || next > 2) return;
+        if (findChipByPc(spelledPc(tone.letter, next), i) >= 0){
+          el.selectMsg.textContent = "その音はもう選んでるよ（同じ高さの音は1つだけだよ）";
+          shakeEl(btn);
+          return;
+        }
+        tone.acc = next;
+        el.selectMsg.textContent = "";
+        updateSelectionUI();
+      }
+
+      function removeChip(i){
+        if (state.answered) return;
+        state.selection.splice(i, 1);
+        if (state.activeChip === i) state.activeChip = state.selection.length - 1;
+        else if (state.activeChip > i) state.activeChip--;
+        el.selectMsg.textContent = "";
+        updateSelectionUI();
+      }
+
+      /* ---------- コード名欄（激ムズ）：部品の組み立て式 ---------- */
+      var QUALITY_PARTS = [
+        { key:"maj", label:"maj（なし）" },
+        { key:"m",   label:"m" },
+        { key:"mb5", label:"m♭5", seventhOnly:true },
+        { key:"aug", label:"aug" },
+        { key:"dim", label:"dim" }
+      ];
+      var SEVENTH_PARTS = [
+        { key:"7",    label:"7" },
+        { key:"maj7", label:"maj7" }
+      ];
+      var TRIAD_BY_QUALITY = { maj:"maj", m:"min", aug:"aug", dim:"dim" };
+      var SEVENTH_BY_PARTS = {
+        "maj|7":"dom7", "maj|maj7":"maj7",
+        "m|7":"m7",     "m|maj7":"mMaj7",
+        "mb5|7":"m7b5", "dim|7":"dim7",
+        "aug|7":"aug7", "aug|maj7":"augMaj7"
+      };
+      /* 部品からタイプキーを合成する。未完成・不成立の時は null
+         （m♭5+maj7 と dim+maj7 は合成表に無い＝不成立）。
+         3音／4音の別は難易度でなく、その問題の音数（needCount）で決める */
+      function composedTypeKey(){
+        if (!state.chordQuality) return null;
+        if (state.needCount === 3) return TRIAD_BY_QUALITY[state.chordQuality] || null;
+        if (!state.chordSeventh) return null;
+        return SEVENTH_BY_PARTS[state.chordQuality + "|" + state.chordSeventh] || null;
+      }
+      /* 専用解答欄に出す、組み立て中のコード名 */
+      function assembledChordName(){
+        if (!state.chordRoot) return null;
+        var root = spelledName(state.chordRoot);
+        var key = composedTypeKey();
+        if (key) return root + curTypes()[key].label;
+        var frag = "";
+        if (state.chordQuality){
+          frag = { maj:"", m:"m", mb5:"m♭5", aug:"aug", dim:"dim" }[state.chordQuality] || "";
+        } else if (state.needCount === 4 && state.chordSeventh){
+          frag = state.chordSeventh === "maj7" ? "maj7" : "7";
+        }
+        return root + frag;
+      }
+
+      function buildChordNameZone(){
+        var hard = isHardGame();
+        el.chordZone.hidden = !hard;
+        if (!hard) return;
+        el.chordLetterGrid.innerHTML = "";
+        LETTERS.forEach(function(L){
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "letter-btn";
+          btn.dataset.letter = L;
+          btn.setAttribute("aria-label", "ルート " + L);
+          var name = document.createElement("span");
+          name.textContent = L;
+          btn.appendChild(name);
+          btn.addEventListener("click", function(){ setChordRootLetter(L); });
+          el.chordLetterGrid.appendChild(btn);
+        });
+        /* 質グループ：3音の問題では m♭5 を出さない */
+        el.qualityBtns.innerHTML = "";
+        QUALITY_PARTS.forEach(function(part){
+          if (part.seventhOnly && state.needCount === 3) return;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "part-btn";
+          btn.dataset.quality = part.key;
+          btn.textContent = part.label;
+          btn.setAttribute("aria-label", "質 " + part.label);
+          btn.addEventListener("click", function(){
+            if (state.answered) return;
+            state.chordQuality = part.key;
+            el.chordSelectMsg.textContent = "";
+            updateChordNameUI();
+          });
+          el.qualityBtns.appendChild(btn);
+        });
+        /* 7thグループ：4音の問題のみ表示する */
+        var isSeventh = state.needCount === 4;
+        el.seventhGroup.hidden = !isSeventh;
+        el.seventhBtns.innerHTML = "";
+        if (isSeventh){
+          SEVENTH_PARTS.forEach(function(part){
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "part-btn";
+            btn.dataset.seventh = part.key;
+            btn.textContent = part.label;
+            btn.setAttribute("aria-label", "7th " + part.label);
+            btn.addEventListener("click", function(){
+              if (state.answered) return;
+              state.chordSeventh = part.key;
+              el.chordSelectMsg.textContent = "";
+              updateChordNameUI();
+            });
+            el.seventhBtns.appendChild(btn);
+          });
+        }
+        el.chordSelectMsg.textContent = "";
+        updateChordNameUI();
+      }
+
+      function updateChordNameUI(){
+        if (!isHardGame()) return;
+        /* 専用解答欄：組み立て中のコード名を表示する */
+        var assembled = assembledChordName();
+        var hasAny = !!state.chordRoot || !!state.chordQuality || !!state.chordSeventh;
+        if (assembled){
+          el.chordDisplayName.textContent = assembled;
+          el.chordDisplayName.classList.remove("empty");
+        } else {
+          el.chordDisplayName.textContent = hasAny ? "ルートを選んでね" : "まだ組み立ててないよ";
+          el.chordDisplayName.classList.add("empty");
+        }
+        el.btnChordClear.hidden = !hasAny;
+        el.btnChordSharp.disabled = !state.chordRoot || state.chordRoot.acc >= 2;
+        el.btnChordFlat.disabled = !state.chordRoot || state.chordRoot.acc <= -2;
+        el.qualityBtns.querySelectorAll(".part-btn").forEach(function(b){
+          b.classList.toggle("selected", b.dataset.quality === state.chordQuality);
+          /* maj7 が選ばれている時は m♭5 と dim を選べない（不成立の組み合わせ） */
+          b.disabled = state.chordSeventh === "maj7" &&
+            (b.dataset.quality === "mb5" || b.dataset.quality === "dim");
+        });
+        el.seventhBtns.querySelectorAll(".part-btn").forEach(function(b){
+          b.classList.toggle("selected", b.dataset.seventh === state.chordSeventh);
+          /* m♭5 か dim が選ばれている時は maj7 を選べない（不成立の組み合わせ） */
+          b.disabled = b.dataset.seventh === "maj7" &&
+            (state.chordQuality === "mb5" || state.chordQuality === "dim");
+        });
+        refreshConfirmState();
+      }
+
+      function setChordRootLetter(L){
+        if (state.answered) return;
+        /* ルートは1音だけ：文字ボタンを押したらその音で置き換える（回答ボタンは無音） */
+        state.chordRoot = { letter: L, acc: 0 };
+        el.chordSelectMsg.textContent = "";
+        updateChordNameUI();
+      }
+
+      function applyChordAccidental(delta, btn){
+        if (state.answered || !state.chordRoot) return;
+        var next = state.chordRoot.acc + delta;
+        if (next < -2 || next > 2) return;
+        state.chordRoot.acc = next;
+        el.chordSelectMsg.textContent = "";
+        updateChordNameUI();
+      }
+
+      function clearChordName(){
+        if (state.answered) return;
+        state.chordRoot = null;
+        state.chordQuality = null;
+        state.chordSeventh = null;
+        el.chordSelectMsg.textContent = "";
+        updateChordNameUI();
+      }
+
+      function bdRowHtml(label, items, chipClass){
+        var inner;
+        if (items.length){
+          inner = items.map(function(t){
+            return "<span class=\"bd-chip " + chipClass + "\">" + t + "</span>";
+          }).join("");
+        } else {
+          inner = "<span class=\"bd-none\">なし</span>";
+        }
+        return "<div class=\"bd-row\"><span class=\"bd-label\">" + label + "</span><span class=\"bd-chips\">" + inner + "</span></div>";
+      }
+
+      /* ---------- コード名の判定（激ムズ） ---------- */
+      var SYMMETRIC_TYPES = { aug:true, dim7:true, aug7:true, augMaj7:true };
+      /* 対称和音では、構成音のどれかをルートにして組み立て直しても
+         同じ pitch class の集合になる名前がありうる。その候補ルート
+         （正式な綴り）を返す。対称でない和音は正式ルートのみ */
+      function candidateRoots(rootMidi, typeKey){
+        var tones = spellChord(rootMidi, typeKey);
+        if (!SYMMETRIC_TYPES[typeKey]) return [tones[0]];
+        var ivs = curTypes()[typeKey].iv;
+        var orig = tones.map(function(t){ return t.pc; }).sort(function(a, b){ return a - b; }).join(",");
+        var cands = [], seen = {};
+        ivs.forEach(function(iv){
+          spellChordVariants(rootMidi + iv, typeKey).forEach(function(v){
+            var pcs = v.tones.map(function(t){ return t.pc; }).sort(function(a, b){ return a - b; }).join(",");
+            if (pcs !== orig) return;
+            var r = v.tones[0];
+            var key = r.pc + ":" + r.letter + ":" + r.acc;
+            if (seen[key]) return;
+            seen[key] = true;
+            cands.push(r);
+          });
+        });
+        return cands.length ? cands : [tones[0]];
+      }
+      function judgeChordName(){
+        var strict = gameSettings.spellingJudge !== "pitchOnly";
+        var correctName = chordName(state.current.root, state.current.type);
+        var userType = composedTypeKey();
+        var userName = spelledName(state.chordRoot) + curTypes()[userType].label;
+        var typeMatch = userType === state.current.type;
+        var userPc = spelledPc(state.chordRoot.letter, state.chordRoot.acc);
+        var cands = candidateRoots(state.current.root, state.current.type);
+        var pitchAny = cands.some(function(c){ return c.pc === userPc; });
+        var exactAny = cands.some(function(c){
+          return c.pc === userPc && c.letter === state.chordRoot.letter && c.acc === state.chordRoot.acc;
+        });
+        var ok = typeMatch && (strict ? exactAny : pitchAny);
+        var category;
+        if (ok) category = "correct";
+        else if (!typeMatch && !pitchAny) category = "both";
+        else if (!typeMatch) category = "type";
+        else if (pitchAny) category = "spelling";
+        else category = "root";
+        return {
+          ok: ok, category: category, userName: userName, correctName: correctName,
+          strict: strict, pitchAny: pitchAny, exactAny: exactAny,
+          isSymmetric: !!SYMMETRIC_TYPES[state.current.type]
+        };
+      }
+
+      function confirmAnswer(){
+        if (state.answered || !state.current) return; /* 二重押しでは判定しない */
+        if (state.selection.length !== state.needCount) return;
+        if (isHardGame() && (!state.chordRoot || composedTypeKey() === null)) return;
+        state.answered = true;
+        el.btnConfirm.disabled = true;
+        /* 判定：高さ（pitch class）と綴り（文字＋変化記号）の両方を見る。
+           設定が「高さが合えばOK」の時は綴り違いも正解として扱う */
+        var correctTones = spellChord(state.current.root, state.current.type);
+        var correctByPc = {};
+        correctTones.forEach(function(t){ correctByPc[t.pc] = t; });
+        var matched = [], spellDiffs = [], extras = [], usedPc = {};
+        state.selection.forEach(function(tone){
+          var pc = spelledPc(tone.letter, tone.acc);
+          var ct = correctByPc[pc];
+          if (!ct){ extras.push(spelledName(tone)); return; }
+          usedPc[pc] = true;
+          if (ct.letter === tone.letter && ct.acc === tone.acc){
+            matched.push(spelledName(ct));
+          } else {
+            spellDiffs.push({ yours: spelledName(tone), correct: spelledName(ct) });
+          }
+        });
+        var missing = correctTones.filter(function(t){ return !usedPc[t.pc]; })
+          .map(function(t){ return spelledName(t); });
+        var strict = gameSettings.spellingJudge !== "pitchOnly";
+        var ok = extras.length === 0 && missing.length === 0 && (!strict || spellDiffs.length === 0);
+        if (ok){
+          state.score += 100;
+          state.correctCount++;
+          state.streak++;
+        } else {
+          state.streak = 0;
+        }
+        /* コード名（激ムズ）：連続正解は構成音基準のまま、合えばボーナス+50点 */
+        var chordResult = null;
+        if (isHardGame() && state.chordRoot && composedTypeKey() !== null){
+          chordResult = judgeChordName();
+          if (chordResult.ok) state.score += 50;
+        }
+        /* 答え合わせ画面 */
+        setModeBadge(document.getElementById("a-mode-badge"));
+        el.aNum.textContent = state.qIndex + 1;
+        el.aScore.textContent = state.score;
+        el.aStreak.textContent = state.streak;
+        el.verdict.className = "verdict-badge " + (ok ? "ok" : "ng");
+        el.verdict.innerHTML = ok
+          ? "<svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 12.5l5.2 5.2L20 6.8\" fill=\"none\" stroke=\"#6092C7\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg> 正解！"
+          : "<svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 5l14 14M19 5L5 19\" fill=\"none\" stroke=\"#C25E7E\" stroke-width=\"3.2\" stroke-linecap=\"round\"/></svg> ざんねん…";
+        el.verdictNote.textContent =
+          (!strict && spellDiffs.length)
+            ? "綴り違いはあったけど、高さが合っているので正解だよ（設定：高さが合えばOK）"
+            : (strict && spellDiffs.length)
+              ? "高さは合っていた音があったけど、綴りが違ったよ"
+              : "";
+        el.answerName.textContent = chordName(state.current.root, state.current.type);
+        var notes = chordNotes(state.current.root, state.current.type);
+        /* 正解した時だけ、構成音チップが左から少しずつ弾む。
+           コード名クイズでは度数つきチップ（ルート・3度・5度・7度）で見せる */
+        var isNameQuiz = state.kind === "name";
+        el.answerNotes.hidden = isNameQuiz;
+        el.answerDegrees.hidden = !isNameQuiz;
+        el.answerNotes.innerHTML = correctTones.map(function(t, i){
+          return "<span class=\"note-chip" + (ok ? " chip-pop" : "") + "\"" +
+            (ok ? " style=\"animation-delay:" + (i * 0.09) + "s\"" : "") + ">" +
+            spelledName(t) + "</span>";
+        }).join("・");
+        el.answerDegrees.innerHTML = "";
+        if (isNameQuiz){
+          var degreeLabels = ["ルート", "3度", "5度", "7度"];
+          correctTones.forEach(function(t, i){
+            var chip = document.createElement("span");
+            chip.className = "degree-chip" + (ok ? " chip-pop" : "");
+            chip.style.background = NOTE_TINTS[i % NOTE_TINTS.length];
+            if (ok) chip.style.animationDelay = (i * 0.09) + "s";
+            var note = document.createElement("span");
+            note.className = "degree-note";
+            note.textContent = spelledName(t);
+            var label = document.createElement("span");
+            label.className = "degree-label";
+            label.textContent = degreeLabels[i];
+            chip.appendChild(note);
+            chip.appendChild(label);
+            el.answerDegrees.appendChild(chip);
+          });
+        }
+        var highlights = {};
+        notes.forEach(function(m, i){ highlights[m] = NOTE_TINTS[i % NOTE_TINTS.length]; });
+        /* 答え合わせの鍵盤は基準音設定にかかわらず、正解の構成音（実音高）だけが鳴る。
+           他の鍵は無効表示にし、鍵盤自体は常に出す */
+        el.answerKb.classList.remove("kb-hidden");
+        buildKeyboard(el.answerKb, { playable:true, highlights:highlights, labels:true, allowedMidis:notes });
+        buildSingleButtons(el.answerSingleRow, true);
+        /* 自分の回答は組み立てた順に、自分の綴りのまま表示する */
+        el.yourAnswer.innerHTML = "あなたの回答　<span class=\"ya-name\">" +
+          state.selection.map(function(t){ return spelledName(t); }).join("・") + "</span>";
+        var spellItems = spellDiffs.map(function(d){ return d.yours + " → " + d.correct; });
+        el.breakdown.innerHTML =
+          bdRowHtml("合っていた音", matched, "ok") +
+          bdRowHtml(strict ? "綴り違い" : "綴り違い（正解）", spellItems, strict ? "spell" : "ok") +
+          bdRowHtml("余分だった音", extras, "extra") +
+          bdRowHtml("足りなかった音", missing, "missing");
+        if (chordResult){
+          el.chordAnswerZone.hidden = false;
+          var catLabels = {
+            correct: "コード名も正解！",
+            root: "コード名はルート違い",
+            type: "コード名はタイプ違い",
+            spelling: "コード名は綴り違い",
+            both: "コード名はルート違い・タイプ違い"
+          };
+          el.chordVerdict.textContent = catLabels[chordResult.category];
+          el.chordVerdict.className = "chord-verdict " + (chordResult.ok ? "ok" : "ng");
+          el.chordYourLine.innerHTML = "あなたのコード名　<span class=\"cl-name\">" + chordResult.userName + "</span>";
+          el.chordCorrectLine.innerHTML = "正しいコード名　<span class=\"cl-name\">" + chordResult.correctName + "</span>";
+          el.chordBonusLine.textContent = chordResult.ok ? "ボーナス +50点！" : "";
+          var chordNoteMsgs = [];
+          if (chordResult.category === "spelling"){
+            chordNoteMsgs.push("ルートの高さは合っていたけど、綴りが違ったよ");
+          }
+          if (chordResult.ok && !chordResult.strict && chordResult.pitchAny && !chordResult.exactAny){
+            chordNoteMsgs.push("ルートの綴りは違ったけど、高さが合っているので正解だよ（設定：高さが合えばOK）");
+          }
+          if (chordResult.isSymmetric){
+            chordNoteMsgs.push("この和音は対称和音だよ。構成音のどれかをルートにして、正しい綴りで同じ和音になる名前でも正解になるよ。正式な名前は " + chordResult.correctName + " だよ");
+          }
+          el.chordNoteLine.textContent = chordNoteMsgs.join(" ");
+        } else {
+          el.chordAnswerZone.hidden = true;
+        }
+        el.btnNext.textContent = state.qIndex + 1 >= TOTAL_Q ? "結果を見る" : "次の問題へ";
+        showScreen("answer");
+      }
+
+      function showResult(){
+        el.progress.style.width = "100%";
+        var hardGame = hardApplies(state.kind, gameSettings);
+        var isNewBest = state.score > curBestGame();
+        if (isNewBest){
+          bestMemory[state.kind][hardGame ? "hard" : "plain"][state.level] = state.score;
+          saveBest();
+        }
+        document.getElementById("result-mode").textContent =
+          QUIZ_KINDS[state.kind].name + "・" + LEVELS[state.level].name + (hardGame ? "・激ムズ" : "");
+        el.resultScore.textContent = state.score;
+        el.resultCorrect.textContent = state.correctCount;
+        el.resultBest.textContent = curBestGame();
+        el.newBest.classList.toggle("show", isNewBest && state.score > 0);
+        var msg;
+        if (state.kind === "name"){
+          if (state.correctCount === 10) msg = "全問正解！コードの中身がすっかり見えてるね";
+          else if (state.correctCount >= 7) msg = "あと少し！コード名から音がかなり分かってるよ";
+          else if (state.correctCount >= 4) msg = "いい調子。答え合わせで和音を聴くと、音と名前がつながるよ";
+          else msg = "答え合わせのルート・3度・5度を見ながら、少しずつ覚えよう";
+        } else if (state.correctCount === 10) msg = "全問正解！すごい、耳がとっても育ってるね";
+        else if (state.correctCount >= 7) msg = "あと少し！かなり聴き分けられてるよ";
+        else if (state.correctCount >= 4) msg = "いい調子。鍵盤で聴き比べるともっと分かるよ";
+        else msg = "まずは和音と鍵盤の音を聴き比べてみよう";
+        el.resultMsg.textContent = msg;
+        updateBestLine();
+        showScreen("result");
+      }
+
+      function startGame(){
+        ensureAudio();
+        ensureAudioReady(); /* スタートのタップの勢いでエンジンを起こしておく */
+        /* 設定はゲーム開始時に読み込んで、そのゲームの間は固定する */
+        gameSettings = snapshotSettings();
+        state.qIndex = 0;
+        state.score = 0;
+        state.correctCount = 0;
+        state.streak = 0;
+        state.prevKey = "";
+        startQuestion();
+      }
+
+      /* ================= 設定画面 ================= */
+      function renderSettingsUI(){
+        document.querySelectorAll("#opt-play-limit .opt-btn").forEach(function(b){
+          var v = b.dataset.limit === "unlimited" ? "unlimited" : parseInt(b.dataset.limit, 10);
+          b.classList.toggle("selected", v === settingsMemory.playLimit);
+        });
+        document.querySelectorAll("#opt-play-mode .opt-btn").forEach(function(b){
+          b.classList.toggle("selected", b.dataset.mode === settingsMemory.playMode);
+        });
+        document.querySelectorAll("#opt-ref-tone .opt-btn").forEach(function(b){
+          b.classList.toggle("selected", b.dataset.ref === settingsMemory.refTone);
+        });
+        document.querySelectorAll("#opt-spelling .opt-btn").forEach(function(b){
+          b.classList.toggle("selected", b.dataset.spelling === settingsMemory.spellingJudge);
+        });
+        document.querySelectorAll("#opt-chord-name .opt-btn").forEach(function(b){
+          b.classList.toggle("selected", b.dataset.chord === settingsMemory.chordNameQuiz);
+        });
+      }
+      document.getElementById("btn-settings").addEventListener("click", function(){
+        renderSettingsUI();
+        showScreen("settings");
+      });
+      document.getElementById("btn-settings-back").addEventListener("click", function(){
+        showScreen("start");
+      });
+      document.getElementById("opt-play-limit").addEventListener("click", function(e){
+        var btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        var v = btn.dataset.limit === "unlimited" ? "unlimited" : parseInt(btn.dataset.limit, 10);
+        if (VALID_LIMITS.indexOf(v) < 0) return;
+        settingsMemory.playLimit = v;
+        saveSettings();
+        renderSettingsUI();
+      });
+      document.getElementById("opt-play-mode").addEventListener("click", function(e){
+        var btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        if (VALID_MODES.indexOf(btn.dataset.mode) < 0) return;
+        settingsMemory.playMode = btn.dataset.mode;
+        saveSettings();
+        renderSettingsUI();
+      });
+      document.getElementById("opt-ref-tone").addEventListener("click", function(e){
+        var btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        if (VALID_REF_TONES.indexOf(btn.dataset.ref) < 0) return;
+        settingsMemory.refTone = btn.dataset.ref;
+        saveSettings();
+        renderSettingsUI();
+      });
+      document.getElementById("opt-spelling").addEventListener("click", function(e){
+        var btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        if (VALID_SPELLINGS.indexOf(btn.dataset.spelling) < 0) return;
+        settingsMemory.spellingJudge = btn.dataset.spelling;
+        saveSettings();
+        renderSettingsUI();
+      });
+      document.getElementById("opt-chord-name").addEventListener("click", function(e){
+        var btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        if (VALID_CHORD_NAME.indexOf(btn.dataset.chord) < 0) return;
+        settingsMemory.chordNameQuiz = btn.dataset.chord;
+        saveSettings();
+        renderSettingsUI();
+      });
+
+      /* ================= イベント ================= */
+      document.getElementById("level-list").addEventListener("click", function(e){
+        var btn = e.target.closest(".level-btn");
+        if (!btn) return;
+        state.level = btn.dataset.level;
+        state.lastLevel[state.kind] = state.level;
+        document.querySelectorAll(".level-btn").forEach(function(b){
+          b.classList.toggle("selected", b === btn);
+        });
+        updateBestLine();
+      });
+      document.getElementById("btn-kind-ear").addEventListener("click", function(){ selectKind("ear"); });
+      document.getElementById("btn-kind-name").addEventListener("click", function(){ selectKind("name"); });
+      document.getElementById("btn-back-kind").addEventListener("click", function(){
+        showScreen("start");
+      });
+      document.getElementById("btn-start").addEventListener("click", startGame);
+      document.getElementById("btn-again").addEventListener("click", startGame);
+      document.getElementById("btn-home").addEventListener("click", function(){
+        updateBestLine();
+        showScreen("start");
+      });
+      el.btnPlay.addEventListener("click", function(){
+        if ((!state.playsUnlimited && state.playsLeft <= 0) || !state.current || chordPlaying || chordStartPending) return;
+        /* 試聴回数は、実際に鳴り始めた時だけ消費する */
+        playChordSound(chordNotes(state.current.root, state.current.type), function(){
+          if (!state.playsUnlimited) state.playsLeft--;
+          updatePlayCount();
+        });
+      });
+      document.getElementById("btn-quiz-home").addEventListener("click", function(){
+        /* showScreen 内で再生中の音は止まる。ゲームの途中経過は破棄される */
+        updateBestLine();
+        showScreen("start");
+      });
+      /* 基準音ボタン：pointerdownで即鳴らし（キーボード操作時はclickで鳴らす）。
+         touch-action: manipulation と合わせてダブルタップ拡大を防ぐ */
+      function attachRefButton(btn, midi){
+        if (!btn) return;
+        var lastPointerAt = 0;
+        btn.addEventListener("pointerdown", function(e){
+          e.preventDefault();
+          lastPointerAt = Date.now();
+          btn.classList.add("pressed");
+          playRefTone(midi);
+        });
+        ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+          btn.addEventListener(ev, function(){ btn.classList.remove("pressed"); });
+        });
+        btn.addEventListener("click", function(){
+          if (Date.now() - lastPointerAt < 600) return; /* pointerdownで鳴らした直後の二重発火を防ぐ */
+          playRefTone(midi);
+        });
+      }
+      attachRefButton(el.btnRefC, REF_TONE_C);
+      attachRefButton(el.btnRefF, REF_TONE_F);
+      el.btnConfirm.addEventListener("click", confirmAnswer);
+      el.btnSharp.addEventListener("click", function(){ applyAccidental(1, el.btnSharp); });
+      el.btnFlat.addEventListener("click", function(){ applyAccidental(-1, el.btnFlat); });
+      el.btnChordClear.addEventListener("click", clearChordName);
+      el.btnChordSharp.addEventListener("click", function(){ applyChordAccidental(1, el.btnChordSharp); });
+      el.btnChordFlat.addEventListener("click", function(){ applyChordAccidental(-1, el.btnChordFlat); });
+      document.getElementById("btn-play-answer").addEventListener("click", function(){
+        if (state.current) playChordSound(chordNotes(state.current.root, state.current.type));
+      });
+      el.btnNext.addEventListener("click", function(){
+        if (state.qIndex + 1 >= TOTAL_Q){ showResult(); return; }
+        state.qIndex++;
+        startQuestion();
+      });
+
+      /* ================= 初期化 ================= */
+      /* どのボタンでも、最初のタップでエンジンの起き上がりを促す（保険） */
+      document.addEventListener("pointerdown", function(){
+        if (actx && actx.state !== "running") ensureAudioReady();
+      }, true);
+      loadBest();
+      loadSettings();
+      renderSettingsUI();
+      updateBestLine();
+      buildKeyboard(document.getElementById("deco-kb"), {
+        playable:false,
+        decoTints: { 1:"#FDF3C4", 3:"#FBE3EC", 5:"#DDEEE6", 8:"#DCEEF7", 10:"#FDF3C4", 12:"#FBE3EC" }
+      });
+    </script>
+  </body>
+</html>
