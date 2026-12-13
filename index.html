@@ -243,6 +243,7 @@
         overflow:hidden;
         margin:10px 0 4px;
       }
+      .progress-track[hidden]{ display:none; }
       .progress-fill{
         height:100%;
         width:0%;
@@ -889,6 +890,8 @@
       .bd-chip.missing{ background:#FDF6E3; border-color:#EDD9A0; }
       .bd-none{ color:var(--ink-soft); font-weight:700; font-size:.9rem; padding-top:4px; }
       .next-zone{ margin-top:20px; }
+      .end-zone{ margin-top:14px; }
+      .end-zone[hidden]{ display:none; }
 
       /* ---------- 結果 ---------- */
       .result-block{ text-align:center; margin-top:14px; }
@@ -1341,7 +1344,7 @@
 
         <div class="howto">
           <b>あそびかた</b><br />
-          クイズと難易度を選んだらスタート。10問で1ゲーム、正解すると100点だよ！<br />
+          クイズと難易度を選んだらスタート。10問で1ゲーム、正解すると10点だよ。設定でエンドレスも選べるよ！<br />
           <b>耳で当てる</b>は、「和音を聴く」で鳴った和音を聴いて答えるよ。基準音のCとFも鳴らせるよ。<br />
           <b>コード名から当てる</b>は、大きく出るコード名を見て答えるよ。答えるまでは音が出ないけど、答え合わせで正解の和音を聴けるよ。<br />
           答え方はどちらも同じ。文字ボタン（C〜B）と ♯・♭ ボタンで、和音に入っている音の音名を組み立てて「答える」を押してね。<br />
@@ -1359,7 +1362,7 @@
         <h2 class="section-label">難易度をえらぶ</h2>
         <div class="level-list" id="level-list"></div>
 
-        <p class="best-line">ベストスコア　<span class="best-num" id="best-score">0</span> 点</p>
+        <p class="best-line">ベストスコア<span id="best-mode-label">（10問）</span>　<span class="best-num" id="best-score">0</span> 点</p>
 
         <button type="button" class="btn-main" id="btn-start">スタート</button>
 
@@ -1372,6 +1375,23 @@
       <section class="screen" id="screen-settings">
         <h2 class="settings-heading">設定</h2>
         <p class="settings-sub">設定は次のゲームから反映されるよ</p>
+
+        <h3 class="section-label">問題数</h3>
+        <p class="setting-desc">1ゲームの問題数だよ。ベストスコアは別々に残るよ</p>
+        <div class="option-list" id="opt-question-count">
+          <button type="button" class="opt-btn mode-btn" data-question-count="ten">
+            <span class="opt-text">
+              <span class="opt-name">10問</span>
+              <span class="opt-desc">10問で1ゲーム、正解1問で10点だよ</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn mode-btn" data-question-count="endless">
+            <span class="opt-text">
+              <span class="opt-name">エンドレス</span>
+              <span class="opt-desc">終わりなく続くよ。答え合わせの「ここで終わる」で結果を見るよ</span>
+            </span>
+          </button>
+        </div>
 
         <h3 class="section-label">試聴回数</h3>
         <p class="setting-desc">「耳で当てる」で、1問に「和音を聴く」を押せる回数だよ</p>
@@ -1452,7 +1472,7 @@
         </div>
 
         <h3 class="section-label">和音名も答える（激ムズ）</h3>
-        <p class="setting-desc">「耳で当てる」でオンにすると、構成音に加えてコード名（ルート＋タイプ）にも答えるよ。正しいコード名でボーナス+50点だよ</p>
+        <p class="setting-desc">「耳で当てる」でオンにすると、構成音に加えてコード名（ルート＋タイプ）にも答えるよ。エンドレスでは正しいコード名でボーナス+5点だよ</p>
         <div class="option-list" id="opt-chord-name">
           <button type="button" class="opt-btn mode-btn" data-chord="off">
             <span class="opt-text">
@@ -1515,7 +1535,7 @@
         <div class="q-head">
           <div class="stat-pill pill-q">
             <div class="sp-label">もんだい</div>
-            <div class="sp-value">第<span id="q-num">1</span>問 / 10</div>
+            <div class="sp-value">第<span id="q-num">1</span>問<span id="q-total"> / 10</span></div>
           </div>
           <div class="stat-pill pill-score">
             <div class="sp-label">スコア</div>
@@ -1526,7 +1546,7 @@
             <div class="sp-value"><span id="q-streak">0</span></div>
           </div>
         </div>
-        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-track" id="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
 
         <div class="chord-question-zone" id="chord-question-zone" hidden>
           <p class="chord-question-caption">このコードに入っている音は？</p>
@@ -1622,7 +1642,7 @@
         <div class="q-head">
           <div class="stat-pill pill-q">
             <div class="sp-label">もんだい</div>
-            <div class="sp-value">第<span id="a-num">1</span>問 / 10</div>
+            <div class="sp-value">第<span id="a-num">1</span>問<span id="a-total"> / 10</span></div>
           </div>
           <div class="stat-pill pill-score">
             <div class="sp-label">スコア</div>
@@ -1671,6 +1691,9 @@
         <div class="next-zone">
           <button type="button" class="btn-main" id="btn-next">次の問題へ</button>
         </div>
+        <div class="end-zone" id="end-zone" hidden>
+          <button type="button" class="btn-sub" id="btn-end">ここで終わる</button>
+        </div>
       </section>
 
       <!-- ④ 結果画面 -->
@@ -1686,7 +1709,7 @@
           <p class="result-msg" id="result-msg"></p>
           <p class="result-score"><span id="result-score">0</span><span class="unit"> 点</span></p>
           <div class="result-detail">
-            <span class="result-chip chip-correct">正解 <span id="result-correct">0</span> / 10 問</span>
+            <span class="result-chip chip-correct">正解 <span id="result-correct">0</span> / <span id="result-total">10</span> 問</span>
             <span class="result-chip chip-best">ベスト <span id="result-best">0</span> 点</span>
           </div>
           <p class="new-best" id="new-best">ベストスコア更新！</p>
@@ -1839,32 +1862,62 @@
       }
       function randInt(min, max){ return min + Math.floor(Math.random() * (max - min + 1)); }
 
-      /* ================= ベストスコア保存（クイズ種別×激ムズ有無×難易度別） =================
-         難易度を3和音／4和音の別立てから共通の3段階に変えたため、旧記録とは
-         比較できない。新しいキーで保存し、旧キー（chord-quiz-best-v2 など）は
-         読まず・消さず・上書きせずにそのまま残す。設定のキーも従来どおり */
-      var BEST_KEY = "chord-quiz-best-v3";
+      /* ================= ベストスコア保存（クイズ種別×激ムズ有無×問題数×難易度別） =================
+         1正解100点から10点へ変え、エンドレスのベストも分けるため新しいキーで保存する。
+         新キーがまだ無い時だけ、旧キー（chord-quiz-best-v3）の10問ベストを10で割って
+         引き継ぐ。旧激ムズはボーナス込みで最大1500点あるため、10問ベストは100点を
+         上限にする。旧キーは読むだけで、消さず・上書きせずにそのまま残すので、
+         新キーがある限り再び割ることもない。設定のキーも従来どおり */
+      var BEST_KEY = "chord-quiz-best-v4";
+      var OLD_BEST_KEY = "chord-quiz-best-v3";
       function emptyBestLevels(){ return { easy:0, normal:0, hard:0 }; }
+      function emptyBestModes(){ return { ten: emptyBestLevels(), endless: emptyBestLevels() }; }
       var bestMemory = {
-        ear:  { plain: emptyBestLevels(), hard: emptyBestLevels() },
-        name: { plain: emptyBestLevels(), hard: emptyBestLevels() }
+        ear:  { plain: emptyBestModes(), hard: emptyBestModes() },
+        name: { plain: emptyBestModes(), hard: emptyBestModes() }
       };
+      function validBestScore(v){
+        return typeof v === "number" && isFinite(v) && v >= 0;
+      }
       function loadBest(){
         try {
           var raw = window.localStorage.getItem(BEST_KEY);
-          if (!raw) return;
-          var parsed = JSON.parse(raw);
+          if (raw){
+            var parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== "object") throw new Error("invalid best data");
+            Object.keys(bestMemory).forEach(function(kind){
+              if (!parsed[kind]) return;
+              Object.keys(bestMemory[kind]).forEach(function(bucket){
+                if (!parsed[kind][bucket]) return;
+                Object.keys(bestMemory[kind][bucket]).forEach(function(mode){
+                  if (!parsed[kind][bucket][mode]) return;
+                  Object.keys(bestMemory[kind][bucket][mode]).forEach(function(lk){
+                    if (validBestScore(parsed[kind][bucket][mode][lk])){
+                      bestMemory[kind][bucket][mode][lk] = parsed[kind][bucket][mode][lk];
+                    }
+                  });
+                });
+              });
+            });
+            return;
+          }
+          var oldRaw = window.localStorage.getItem(OLD_BEST_KEY);
+          if (!oldRaw) return;
+          var oldParsed = JSON.parse(oldRaw);
+          if (!oldParsed || typeof oldParsed !== "object") return;
           Object.keys(bestMemory).forEach(function(kind){
-            if (!parsed[kind]) return;
+            if (!oldParsed[kind]) return;
             Object.keys(bestMemory[kind]).forEach(function(bucket){
-              if (!parsed[kind][bucket]) return;
-              Object.keys(bestMemory[kind][bucket]).forEach(function(lk){
-                if (typeof parsed[kind][bucket][lk] === "number"){
-                  bestMemory[kind][bucket][lk] = parsed[kind][bucket][lk];
-                }
+              if (!oldParsed[kind][bucket]) return;
+              Object.keys(bestMemory[kind][bucket].ten).forEach(function(lk){
+                var oldScore = oldParsed[kind][bucket][lk];
+                if (!validBestScore(oldScore)) return;
+                var migrated = Math.round(oldScore / 10);
+                bestMemory[kind][bucket].ten[lk] = bucket === "hard" ? Math.min(100, migrated) : migrated;
               });
             });
           });
+          saveBest(); /* 移行済みの新キーを置き、次回は旧ベストを再び割らない */
         } catch (e) { /* メモリ保持で継続 */ }
       }
       function saveBest(){
@@ -1874,18 +1927,23 @@
       /* 激ムズ（和音名も答える）は「耳で当てる」だけに効く。
          コード名クイズではコード名が問題として出ているので使わない */
       function hardApplies(kind, src){ return kind === "ear" && !!src && src.chordNameQuiz === "on"; }
-      function bestFor(kind, level, hard){
-        var store = bestMemory[kind] && bestMemory[kind][hard ? "hard" : "plain"];
+      function questionModeOf(src){ return src && src.questionCount === "endless" ? "endless" : "ten"; }
+      function bestStore(kind, hard, mode){
+        var byHard = bestMemory[kind] && bestMemory[kind][hard ? "hard" : "plain"];
+        return byHard && byHard[mode === "endless" ? "endless" : "ten"];
+      }
+      function bestFor(kind, level, hard, mode){
+        var store = bestStore(kind, hard, mode);
         return (store && store[level]) || 0;
       }
       /* 難易度選択画面用：次に遊ぶ設定（settingsMemory）側のベスト */
-      function curBest(){ return bestFor(state.kind, state.level, hardApplies(state.kind, settingsMemory)); }
+      function curBest(){ return bestFor(state.kind, state.level, hardApplies(state.kind, settingsMemory), questionModeOf(settingsMemory)); }
       /* ゲーム中・結果用：ゲーム開始時に固定した設定（gameSettings）側のベスト */
-      function curBestGame(){ return bestFor(state.kind, state.level, hardApplies(state.kind, gameSettings)); }
+      function curBestGame(){ return bestFor(state.kind, state.level, hardApplies(state.kind, gameSettings), questionModeOf(gameSettings)); }
 
       /* ================= 設定保存（ベストスコアとは別キー） ================= */
       var SETTINGS_KEY = "four-chord-quiz-settings-v1";
-      var DEFAULT_SETTINGS = { playLimit: "unlimited", playMode: "withSingles", refTone: "cfOnly", spellingJudge: "strict", chordNameQuiz: "off", nameKeyboard: "show", soundEffects: "on" };
+      var DEFAULT_SETTINGS = { playLimit: "unlimited", playMode: "withSingles", refTone: "cfOnly", spellingJudge: "strict", chordNameQuiz: "off", nameKeyboard: "show", soundEffects: "on", questionCount: "ten" };
       var VALID_LIMITS = ["unlimited", 1, 3, 5];
       var VALID_MODES = ["withSingles", "chordOnly", "singleButtons"];
       var VALID_REF_TONES = ["all", "cfOnly", "cOnly", "none"];
@@ -1893,11 +1951,12 @@
       var VALID_CHORD_NAME = ["off", "on"];
       var VALID_NAME_KEYBOARD = ["show", "hide"];
       var VALID_SOUND_EFFECTS = ["on", "off"];
-      var settingsMemory = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz, nameKeyboard: DEFAULT_SETTINGS.nameKeyboard, soundEffects: DEFAULT_SETTINGS.soundEffects };
+      var VALID_QUESTION_COUNTS = ["ten", "endless"];
+      var settingsMemory = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz, nameKeyboard: DEFAULT_SETTINGS.nameKeyboard, soundEffects: DEFAULT_SETTINGS.soundEffects, questionCount: DEFAULT_SETTINGS.questionCount };
       /* ゲーム開始時に読み込んで固定するスナップショット */
-      var gameSettings = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz, nameKeyboard: DEFAULT_SETTINGS.nameKeyboard, soundEffects: DEFAULT_SETTINGS.soundEffects };
+      var gameSettings = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz, nameKeyboard: DEFAULT_SETTINGS.nameKeyboard, soundEffects: DEFAULT_SETTINGS.soundEffects, questionCount: DEFAULT_SETTINGS.questionCount };
       function snapshotSettings(){
-        return { playLimit: settingsMemory.playLimit, playMode: settingsMemory.playMode, refTone: settingsMemory.refTone, spellingJudge: settingsMemory.spellingJudge, chordNameQuiz: settingsMemory.chordNameQuiz, nameKeyboard: settingsMemory.nameKeyboard, soundEffects: settingsMemory.soundEffects };
+        return { playLimit: settingsMemory.playLimit, playMode: settingsMemory.playMode, refTone: settingsMemory.refTone, spellingJudge: settingsMemory.spellingJudge, chordNameQuiz: settingsMemory.chordNameQuiz, nameKeyboard: settingsMemory.nameKeyboard, soundEffects: settingsMemory.soundEffects, questionCount: settingsMemory.questionCount };
       }
       function loadSettings(){
         try {
@@ -1912,6 +1971,8 @@
             if (VALID_NAME_KEYBOARD.indexOf(parsed.nameKeyboard) >= 0) settingsMemory.nameKeyboard = parsed.nameKeyboard;
             /* 効果音は後から足した設定。古い保存データに無ければ既定の「鳴らす」のまま */
             if (VALID_SOUND_EFFECTS.indexOf(parsed.soundEffects) >= 0) settingsMemory.soundEffects = parsed.soundEffects;
+            /* 問題数も後から足した設定。古い保存データに無ければ既定の「10問」のまま */
+            if (VALID_QUESTION_COUNTS.indexOf(parsed.questionCount) >= 0) settingsMemory.questionCount = parsed.questionCount;
           }
         } catch (e) { /* 不正値・読み込み失敗時は既定値のままメモリ保持で継続 */ }
         /* 保存値の移行：旧「単音つき」(withSingles) は新「単音つき」に、
@@ -1936,6 +1997,12 @@
       function saveSettings(){
         try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsMemory)); }
         catch (e) { /* 保存に失敗してもメモリ保持で継続 */ }
+      }
+
+      function isEndlessGame(){ return questionModeOf(gameSettings) === "endless"; }
+      /* 連続正解の節目：3・5・7・10の後は、エンドレスでも10ごとに祝う */
+      function isStreakMilestone(streak){
+        return streak === 3 || streak === 5 || streak === 7 || (streak >= 10 && streak % 10 === 0);
       }
 
       /* ================= オーディオ ================= */
@@ -2447,7 +2514,7 @@
           if (info.ok){
             seArpeggio([72, 76, 79, 84], t + 0.02, 0.075, 0.095, 0.7);
             seSparkle(t + 0.14, 7, 0.3, 0.014);
-            if (info.streak === 3 || info.streak === 5 || info.streak === 7 || info.streak === 10){
+            if (isStreakMilestone(info.streak)){
               seArpeggio([79, 84, 88, 91], t + 0.42, 0.06, 0.065, 0.65);
               seSparkle(t + 0.42, 6, 0.22, 0.012);
             }
@@ -2572,6 +2639,7 @@
         qIndex: 0,
         score: 0,
         correctCount: 0,
+        answeredCount: 0, /* 答えた数（エンドレスの結果表示用） */
         streak: 0,
         playsLeft: MAX_PLAYS,
         playsUnlimited: true,
@@ -2622,10 +2690,14 @@
 
       var el = {
         bestScore: document.getElementById("best-score"),
+        bestModeLabel: document.getElementById("best-mode-label"),
         qNum: document.getElementById("q-num"),
         qScore: document.getElementById("q-score"),
         qStreak: document.getElementById("q-streak"),
         progress: document.getElementById("progress-fill"),
+        progressTrack: document.getElementById("progress-track"),
+        qTotal: document.getElementById("q-total"),
+        aTotal: document.getElementById("a-total"),
         quizPlayZone: document.getElementById("quiz-play-zone"),
         chordQuestionZone: document.getElementById("chord-question-zone"),
         questionChordName: document.getElementById("question-chord-name"),
@@ -2661,6 +2733,8 @@
         yourAnswer: document.getElementById("your-answer"),
         breakdown: document.getElementById("answer-breakdown"),
         btnNext: document.getElementById("btn-next"),
+        endZone: document.getElementById("end-zone"),
+        btnEnd: document.getElementById("btn-end"),
         chordZone: document.getElementById("chord-name-zone"),
         chordDisplayName: document.getElementById("chord-display-name"),
         btnChordClear: document.getElementById("btn-chord-clear"),
@@ -2680,12 +2754,14 @@
         resultMsg: document.getElementById("result-msg"),
         resultScore: document.getElementById("result-score"),
         resultCorrect: document.getElementById("result-correct"),
+        resultTotal: document.getElementById("result-total"),
         resultBest: document.getElementById("result-best"),
         newBest: document.getElementById("new-best")
       };
 
       function updateBestLine(){
         el.bestScore.textContent = curBest();
+        el.bestModeLabel.textContent = questionModeOf(settingsMemory) === "endless" ? "（エンドレス）" : "（10問）";
       }
       /* クイズ表示バッジ（問題・答え合わせ共通） */
       function setModeBadge(badgeEl){
@@ -2737,7 +2813,10 @@
         el.qNum.textContent = state.qIndex + 1;
         el.qScore.textContent = state.score;
         el.qStreak.textContent = state.streak;
-        el.progress.style.width = (state.qIndex / TOTAL_Q * 100) + "%";
+        var endless = isEndlessGame();
+        el.qTotal.hidden = endless;
+        el.progressTrack.hidden = endless;
+        el.progress.style.width = endless ? "0%" : (state.qIndex / TOTAL_Q * 100) + "%";
         fxQuizHeader();
       }
       /* 再生ボタンのロック／ラベルを共通管理（両ボタン同時ロック） */
@@ -3275,6 +3354,7 @@
         if (state.selection.length !== state.needCount) return;
         if (isHardGame() && (!state.chordRoot || composedTypeKey() === null)) return;
         state.answered = true;
+        state.answeredCount++;
         el.btnConfirm.disabled = true;
         var fxPrevScore = state.score;
         /* 判定：高さ（pitch class）と綴り（文字＋変化記号）の両方を見る。
@@ -3299,21 +3379,23 @@
         var strict = gameSettings.spellingJudge !== "pitchOnly";
         var ok = extras.length === 0 && missing.length === 0 && (!strict || spellDiffs.length === 0);
         if (ok){
-          state.score += 100;
+          state.score += 10;
           state.correctCount++;
           state.streak++;
         } else {
           state.streak = 0;
         }
-        /* コード名（激ムズ）：連続正解は構成音基準のまま、合えばボーナス+50点 */
+        /* コード名（激ムズ）：連続正解は構成音基準のまま。ボーナス+5点は
+           エンドレスだけにし、10問は激ムズでも満点100点で終わらせる */
         var chordResult = null;
         if (isHardGame() && state.chordRoot && composedTypeKey() !== null){
           chordResult = judgeChordName();
-          if (chordResult.ok) state.score += 50;
+          if (chordResult.ok && isEndlessGame()) state.score += 5;
         }
         /* 答え合わせ画面 */
         setModeBadge(document.getElementById("a-mode-badge"));
         el.aNum.textContent = state.qIndex + 1;
+        el.aTotal.hidden = isEndlessGame();
         el.aScore.textContent = state.score;
         el.aStreak.textContent = state.streak;
         el.verdict.className = "verdict-badge " + (ok ? "ok" : "ng");
@@ -3386,7 +3468,7 @@
           el.chordVerdict.className = "chord-verdict " + (chordResult.ok ? "ok" : "ng");
           el.chordYourLine.innerHTML = "あなたのコード名　<span class=\"cl-name\">" + chordResult.userName + "</span>";
           el.chordCorrectLine.innerHTML = "正しいコード名　<span class=\"cl-name\">" + chordResult.correctName + "</span>";
-          el.chordBonusLine.textContent = chordResult.ok ? "ボーナス +50点！" : "";
+          el.chordBonusLine.textContent = chordResult.ok && isEndlessGame() ? "ボーナス +5点！" : "";
           var chordNoteMsgs = [];
           if (chordResult.category === "spelling"){
             chordNoteMsgs.push("ルートの高さは合っていたけど、綴りが違ったよ");
@@ -3401,7 +3483,8 @@
         } else {
           el.chordAnswerZone.hidden = true;
         }
-        el.btnNext.textContent = state.qIndex + 1 >= TOTAL_Q ? "結果を見る" : "次の問題へ";
+        el.btnNext.textContent = !isEndlessGame() && state.qIndex + 1 >= TOTAL_Q ? "結果を見る" : "次の問題へ";
+        el.endZone.hidden = !isEndlessGame();
         showScreen("answer");
         fxAnswerShown({
           ok: ok, score: state.score, prevScore: fxPrevScore, gained: state.score - fxPrevScore,
@@ -3411,21 +3494,42 @@
       }
 
       function showResult(){
-        el.progress.style.width = "100%";
+        if (state.answeredCount < 1) return; /* 0問では結果へ行かない */
+        var endless = isEndlessGame();
+        var answered = endless ? state.answeredCount : TOTAL_Q;
+        el.progress.style.width = endless ? "0%" : "100%";
         var hardGame = hardApplies(state.kind, gameSettings);
         var isNewBest = state.score > curBestGame();
         if (isNewBest){
-          bestMemory[state.kind][hardGame ? "hard" : "plain"][state.level] = state.score;
+          bestStore(state.kind, hardGame, questionModeOf(gameSettings))[state.level] = state.score;
           saveBest();
         }
         document.getElementById("result-mode").textContent =
-          QUIZ_KINDS[state.kind].name + "・" + LEVELS[state.level].name + (hardGame ? "・激ムズ" : "");
+          QUIZ_KINDS[state.kind].name + "・" + LEVELS[state.level].name + (hardGame ? "・激ムズ" : "") + (endless ? "・エンドレス" : "");
         el.resultScore.textContent = state.score;
         el.resultCorrect.textContent = state.correctCount;
+        el.resultTotal.textContent = answered;
         el.resultBest.textContent = curBestGame();
         el.newBest.classList.toggle("show", isNewBest && state.score > 0);
+        /* 紙ふぶき級のパーフェクトは、10問なら全問、エンドレスなら10問以上全問正解 */
+        var perfect = endless
+          ? answered >= TOTAL_Q && state.correctCount === answered
+          : state.correctCount === TOTAL_Q;
         var msg;
-        if (state.kind === "name"){
+        if (endless){
+          var rate = state.correctCount / answered;
+          if (perfect) msg = answered + "問全問正解！すごい、止まらないね";
+          else if (state.correctCount === answered) msg = "ここまで全問正解！いい調子だよ";
+          else if (rate >= 0.8) msg = state.kind === "name"
+            ? answered + "問よく続いたね。コード名から音がかなり分かってるよ"
+            : answered + "問よく続いたね。かなり聴き分けられてるよ";
+          else if (rate >= 0.5) msg = state.kind === "name"
+            ? answered + "問おつかれさま。答え合わせで和音を聴くと、音と名前がつながるよ"
+            : answered + "問おつかれさま。鍵盤で聴き比べるともっと分かるよ";
+          else msg = state.kind === "name"
+            ? "答え合わせのルート・3度・5度を見ながら、少しずつ覚えよう"
+            : "まずは和音と鍵盤の音を聴き比べてみよう";
+        } else if (state.kind === "name"){
           if (state.correctCount === 10) msg = "全問正解！コードの中身がすっかり見えてるね";
           else if (state.correctCount >= 7) msg = "あと少し！コード名から音がかなり分かってるよ";
           else if (state.correctCount >= 4) msg = "いい調子。答え合わせで和音を聴くと、音と名前がつながるよ";
@@ -3437,8 +3541,8 @@
         el.resultMsg.textContent = msg;
         updateBestLine();
         showScreen("result");
-        fxResultShown({ score: state.score, newBest: isNewBest && state.score > 0, perfect: state.correctCount === TOTAL_Q });
-        seResultShown({ score: state.score, newBest: isNewBest && state.score > 0, perfect: state.correctCount === TOTAL_Q });
+        fxResultShown({ score: state.score, newBest: isNewBest && state.score > 0, perfect: perfect });
+        seResultShown({ score: state.score, newBest: isNewBest && state.score > 0, perfect: perfect });
       }
 
       function startGame(){
@@ -3449,6 +3553,7 @@
         state.qIndex = 0;
         state.score = 0;
         state.correctCount = 0;
+        state.answeredCount = 0;
         state.streak = 0;
         state.prevKey = "";
         startQuestion();
@@ -3456,6 +3561,9 @@
 
       /* ================= 設定画面 ================= */
       function renderSettingsUI(){
+        document.querySelectorAll("#opt-question-count .opt-btn").forEach(function(b){
+          b.classList.toggle("selected", b.dataset.questionCount === settingsMemory.questionCount);
+        });
         document.querySelectorAll("#opt-play-limit .opt-btn").forEach(function(b){
           var v = b.dataset.limit === "unlimited" ? "unlimited" : parseInt(b.dataset.limit, 10);
           b.classList.toggle("selected", v === settingsMemory.playLimit);
@@ -3485,6 +3593,15 @@
       });
       document.getElementById("btn-settings-back").addEventListener("click", function(){
         showScreen("start");
+      });
+      document.getElementById("opt-question-count").addEventListener("click", function(e){
+        var btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        if (VALID_QUESTION_COUNTS.indexOf(btn.dataset.questionCount) < 0) return;
+        settingsMemory.questionCount = btn.dataset.questionCount;
+        saveSettings();
+        renderSettingsUI();
+        updateBestLine();
       });
       document.getElementById("opt-play-limit").addEventListener("click", function(e){
         var btn = e.target.closest(".opt-btn");
@@ -3613,9 +3730,14 @@
         if (state.current) playChordSound(chordNotes(state.current.root, state.current.type));
       });
       el.btnNext.addEventListener("click", function(){
-        if (state.qIndex + 1 >= TOTAL_Q){ showResult(); return; }
+        if (!isEndlessGame() && state.qIndex + 1 >= TOTAL_Q){ showResult(); return; }
         state.qIndex++;
         startQuestion();
+      });
+      el.btnEnd.addEventListener("click", function(){
+        /* エンドレスの答え合わせからだけ終われる（最低1問答えた後） */
+        if (!isEndlessGame() || !state.answered || state.answeredCount < 1) return;
+        showResult();
       });
 
       /* ================= 演出（りり） =================
@@ -4005,8 +4127,8 @@
         el.answerName.classList.remove("fx-name-glow");
         if (info.ok){
           fxCelebrateCorrect(badge, info.streak);
-          /* 連続正解の節目（3・5・7・10問）はもう一回はじける */
-          if (info.streak === 3 || info.streak === 5 || info.streak === 7 || info.streak === 10){
+          /* 連続正解の節目（3・5・7・10問、その後は10ごと）はもう一回はじける */
+          if (isStreakMilestone(info.streak)){
             setTimeout(function(){ fxBurst(streakPill, 10, 50); }, 420);
           }
         }
