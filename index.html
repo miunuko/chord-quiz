@@ -1174,7 +1174,7 @@
           <button type="button" class="opt-btn mode-btn" data-name-kb="show">
             <span class="opt-text">
               <span class="opt-name">表示する</span>
-              <span class="opt-desc">コード名の下に音名つきの鍵盤を出すよ。音の並びを確かめながら考えられるよ</span>
+              <span class="opt-desc">コード名の下に鍵盤を出すよ。音の並びを確かめながら考えられるよ</span>
             </span>
           </button>
           <button type="button" class="opt-btn mode-btn" data-name-kb="hide">
@@ -2240,7 +2240,7 @@
             if (showNameKb) el.quizKbCaption.textContent = "見るだけの鍵盤だよ。音の並びを確かめてね";
           }
           /* playable:false なので押しても音は鳴らず、highlights も渡さないので答えは見えない */
-          if (showNameKb) buildKeyboard(el.quizKb, { playable:false, labels:true });
+          if (showNameKb) buildKeyboard(el.quizKb, { playable:false });
           else el.quizKb.innerHTML = "";
           if (el.refToneZone) el.refToneZone.hidden = true;
         } else {
