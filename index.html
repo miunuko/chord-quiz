@@ -1463,6 +1463,23 @@
           </button>
         </div>
 
+        <h3 class="section-label">効果音</h3>
+        <p class="setting-desc">答え合わせと結果画面の小さな効果音だよ。答える前や回答ボタンでは鳴らないよ</p>
+        <div class="option-list" id="opt-sound-effects">
+          <button type="button" class="opt-btn mode-btn" data-se="on">
+            <span class="opt-text">
+              <span class="opt-name">鳴らす</span>
+              <span class="opt-desc">正解や結果の時に、短いファンファーレが鳴るよ</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn mode-btn" data-se="off">
+            <span class="opt-text">
+              <span class="opt-name">鳴らさない</span>
+              <span class="opt-desc">効果音は鳴らさず、和音と単音だけが鳴るよ</span>
+            </span>
+          </button>
+        </div>
+
         <div class="settings-back-zone">
           <button type="button" class="btn-sub" id="btn-settings-back">もどる</button>
         </div>
@@ -1844,18 +1861,19 @@
 
       /* ================= 設定保存（ベストスコアとは別キー） ================= */
       var SETTINGS_KEY = "four-chord-quiz-settings-v1";
-      var DEFAULT_SETTINGS = { playLimit: "unlimited", playMode: "withSingles", refTone: "cfOnly", spellingJudge: "strict", chordNameQuiz: "off", nameKeyboard: "show" };
+      var DEFAULT_SETTINGS = { playLimit: "unlimited", playMode: "withSingles", refTone: "cfOnly", spellingJudge: "strict", chordNameQuiz: "off", nameKeyboard: "show", soundEffects: "on" };
       var VALID_LIMITS = ["unlimited", 1, 3, 5];
       var VALID_MODES = ["withSingles", "chordOnly", "singleButtons"];
       var VALID_REF_TONES = ["all", "cfOnly", "cOnly", "none"];
       var VALID_SPELLINGS = ["strict", "pitchOnly"];
       var VALID_CHORD_NAME = ["off", "on"];
       var VALID_NAME_KEYBOARD = ["show", "hide"];
-      var settingsMemory = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz, nameKeyboard: DEFAULT_SETTINGS.nameKeyboard };
+      var VALID_SOUND_EFFECTS = ["on", "off"];
+      var settingsMemory = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz, nameKeyboard: DEFAULT_SETTINGS.nameKeyboard, soundEffects: DEFAULT_SETTINGS.soundEffects };
       /* ゲーム開始時に読み込んで固定するスナップショット */
-      var gameSettings = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz, nameKeyboard: DEFAULT_SETTINGS.nameKeyboard };
+      var gameSettings = { playLimit: DEFAULT_SETTINGS.playLimit, playMode: DEFAULT_SETTINGS.playMode, refTone: DEFAULT_SETTINGS.refTone, spellingJudge: DEFAULT_SETTINGS.spellingJudge, chordNameQuiz: DEFAULT_SETTINGS.chordNameQuiz, nameKeyboard: DEFAULT_SETTINGS.nameKeyboard, soundEffects: DEFAULT_SETTINGS.soundEffects };
       function snapshotSettings(){
-        return { playLimit: settingsMemory.playLimit, playMode: settingsMemory.playMode, refTone: settingsMemory.refTone, spellingJudge: settingsMemory.spellingJudge, chordNameQuiz: settingsMemory.chordNameQuiz, nameKeyboard: settingsMemory.nameKeyboard };
+        return { playLimit: settingsMemory.playLimit, playMode: settingsMemory.playMode, refTone: settingsMemory.refTone, spellingJudge: settingsMemory.spellingJudge, chordNameQuiz: settingsMemory.chordNameQuiz, nameKeyboard: settingsMemory.nameKeyboard, soundEffects: settingsMemory.soundEffects };
       }
       function loadSettings(){
         try {
@@ -1868,6 +1886,8 @@
             if (VALID_SPELLINGS.indexOf(parsed.spellingJudge) >= 0) settingsMemory.spellingJudge = parsed.spellingJudge;
             if (VALID_CHORD_NAME.indexOf(parsed.chordNameQuiz) >= 0) settingsMemory.chordNameQuiz = parsed.chordNameQuiz;
             if (VALID_NAME_KEYBOARD.indexOf(parsed.nameKeyboard) >= 0) settingsMemory.nameKeyboard = parsed.nameKeyboard;
+            /* 効果音は後から足した設定。古い保存データに無ければ既定の「鳴らす」のまま */
+            if (VALID_SOUND_EFFECTS.indexOf(parsed.soundEffects) >= 0) settingsMemory.soundEffects = parsed.soundEffects;
           }
         } catch (e) { /* 不正値・読み込み失敗時は既定値のままメモリ保持で継続 */ }
         /* 保存値の移行：旧「単音つき」(withSingles) は新「単音つき」に、
@@ -2021,6 +2041,7 @@
       var chordStartPending = false; /* エンジンの起き上がり待ち（予約前）かどうか */
       var chordPlaySeq = 0;     /* 再生セッション識別（停止後の遅延コールバック無効化用） */
       function stopChordPlayback(){
+        stopSe(); /* 画面遷移などで、鳴っている効果音も残さない */
         chordPlaySeq++;
         chordPlaying = false;
         chordStartPending = false;
@@ -2040,6 +2061,7 @@
          エンジンが起き上がらなかった回では呼ばれないので、無音で回数を失わない */
       function playChordSequence(notes, mode, onStarted){
         if (chordPlaying || chordStartPending || !ensureAudio()) return;
+        stopSe(); /* 和音の再生を始めたら効果音は引っ込める */
         chordStartPending = true;
         var seq = ++chordPlaySeq;
         refreshPlayButtons();
@@ -2104,6 +2126,7 @@
       }
       function playSingleSound(midi){
         if (!ensureAudio()) return;
+        stopSe();
         ensureAudioReady().then(function(ok){
           if (!ok) return;
           /* 単音タップの減衰は従来（1.4秒）の2倍：持続2.8秒、減衰カーブも2倍に比例 */
@@ -2128,6 +2151,7 @@
       }
       function playRefTone(midi){
         if (!ensureAudio()) return;
+        stopSe();
         ensureAudioReady().then(function(ok){
           if (!ok) return;
           stopRefVoice(midi);
@@ -2141,6 +2165,162 @@
          そのため構成音ボタン用の再生は持たない。selectionVoice は
          stopChordPlayback からの参照用に残す（常に null） */
       var selectionVoice = null;
+
+      /* ================= 効果音 =================
+         Web Audio 合成だけの、固定の短いファンファーレと小さな音。
+         答える前は一切鳴らさない（回答ボタンは既存仕様どおり無音で、
+         コード名クイズも答えるまで無音）。音選択・画面遷移・設定タップにも
+         付けず、答え合わせ画面と結果画面でだけ鳴らす。
+         音量は和音再生よりかなり小さめにして、和音・単音の再生が
+         始まったらすぐ引っ込める */
+      var seSeq = 0;          /* 遅れて起きたエンジンから古い効果音が鳴らないようにする印 */
+      var seLive = [];        /* 鳴っている／予約済みの効果音（止める用） */
+      var seNoiseBuf = null;
+      function stopSe(){
+        seSeq++;
+        if (!actx){ seLive = []; return; }
+        var now = actx.currentTime;
+        seLive.slice().forEach(function(v){
+          try { v.out.gain.cancelScheduledValues(now); } catch (e) {}
+          try { v.out.gain.setTargetAtTime(0.0001, now, 0.02); } catch (e) {}
+          try { v.src.stop(now + 0.09); } catch (e) {}
+        });
+        seLive = [];
+      }
+      /* エンジンが実際に起きてから予約する。待ち時間に画面が変わったり
+         和音再生が始まったりしたら（stopSe で印が進む）鳴らさない。
+         起き上がりが遅すぎて演出とずれる回も、静かに諦める */
+      function seRun(build){
+        if (gameSettings.soundEffects === "off" || !ensureAudio()) return;
+        var token = seSeq;
+        var askedAt = Date.now();
+        ensureAudioReady().then(function(ok){
+          if (!ok || token !== seSeq || gameSettings.soundEffects === "off") return;
+          if (Date.now() - askedAt > 450) return;
+          build(actx.currentTime + 0.02);
+        });
+      }
+      function seRegister(src, out){
+        var v = { src: src, out: out };
+        seLive.push(v);
+        src.onended = function(){
+          var i = seLive.indexOf(v);
+          if (i >= 0) seLive.splice(i, 1);
+        };
+      }
+      function seOut(){
+        var out = actx.createGain();
+        out.connect(masterGain);
+        return out;
+      }
+      /* ガラスのような短い1音（固定ファンファーレの部品） */
+      function seTone(midi, t, peak, dur){
+        var freq = 440 * Math.pow(2, (midi - 69) / 12);
+        var g = actx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(peak, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(peak * 0.35, t + dur * 0.35);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        var out = seOut();
+        g.connect(out);
+        [[1, 1], [2, 0.25], [3, 0.07]].forEach(function(part){
+          var osc = actx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.value = freq * part[0];
+          var og = actx.createGain();
+          og.gain.value = part[1];
+          osc.connect(og);
+          og.connect(g);
+          seRegister(osc, out);
+          osc.start(t);
+          osc.stop(t + dur + 0.05);
+        });
+      }
+      function seArpeggio(notes, t, step, peak, dur){
+        notes.forEach(function(m, i){ seTone(m, t + i * step, peak, dur || 0.65); });
+      }
+      /* フィルタしたノイズの小さな粒（きらきら・ティック・紙ふぶき・ぽふっ） */
+      function seNoise(t, dur, peak, type, freq, attack){
+        if (!seNoiseBuf){
+          seNoiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+          var data = seNoiseBuf.getChannelData(0);
+          for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        }
+        var src = actx.createBufferSource();
+        src.buffer = seNoiseBuf;
+        src.loop = true;
+        var filter = actx.createBiquadFilter();
+        filter.type = type;
+        filter.frequency.value = freq;
+        var g = actx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(peak, t + (attack || 0.005));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        var out = seOut();
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(out);
+        seRegister(src, out);
+        src.start(t, Math.random() * 0.8);
+        src.stop(t + dur + 0.05);
+      }
+      function seSparkle(t, count, span, peak){
+        for (var i = 0; i < count; i++){
+          seNoise(t + span * (count === 1 ? 0 : i / (count - 1)) + Math.random() * 0.02,
+                  0.05, peak, "highpass", 6500);
+        }
+      }
+      /* 答え合わせ：正解は明るい固定ファンファーレ、不正解は柔らかい「ぽふっ」。
+         節目とコード名ボーナスは、演出のはじけ（約420ms／約600ms）に合わせる */
+      function seAnswerShown(info){
+        seRun(function(t){
+          if (info.ok){
+            seArpeggio([72, 76, 79, 84], t + 0.02, 0.075, 0.095, 0.7);
+            seSparkle(t + 0.14, 7, 0.3, 0.014);
+            if (info.streak === 3 || info.streak === 5 || info.streak === 7 || info.streak === 10){
+              seArpeggio([79, 84, 88, 91], t + 0.42, 0.06, 0.065, 0.65);
+              seSparkle(t + 0.42, 6, 0.22, 0.012);
+            }
+          } else {
+            seNoise(t + 0.03, 0.22, 0.14, "lowpass", 380, 0.014);
+          }
+          if (info.chordOk){
+            seArpeggio([76, 79, 84, 88], t + 0.6, 0.055, 0.07, 0.65);
+            seSparkle(t + 0.6, 6, 0.2, 0.012);
+          }
+        });
+      }
+      /* 結果：カウントアップ（900ms）の小さなティックと、終わりのファンファーレ。
+         新ベストは少し長く、パーフェクトがいちばん華やか（紙ふぶきのシャカシャカつき）。
+         動きを減らす設定ではカウントアップが無いので、ティック列は鳴らさず仕上げだけ */
+      function seResultShown(info){
+        seRun(function(t){
+          var reduce = fxReduced() || !window.requestAnimationFrame;
+          var finishAt = t + 0.06;
+          if (!reduce && info.score > 0){
+            for (var i = 0; i < 12; i++) seNoise(t + i * 0.075, 0.025, 0.02, "highpass", 5000);
+            finishAt = t + 0.9;
+          }
+          if (info.perfect){
+            seArpeggio([72, 76, 79, 84], finishAt, 0.09, 0.09, 0.8);
+            seArpeggio([79, 84, 88, 91, 96], finishAt + 0.42, 0.08, 0.085, 1.0);
+            seSparkle(finishAt + 0.1, 10, 0.6, 0.014);
+            if (!reduce){
+              for (var j = 0; j < 26; j++){
+                seNoise(finishAt + 0.12 + Math.random() * 0.75, 0.045, 0.012, "highpass", 3500);
+              }
+            }
+          } else if (info.newBest){
+            seArpeggio([72, 76, 79, 84, 88, 91], finishAt, 0.08, 0.088, 0.9);
+            seSparkle(finishAt + 0.16, 9, 0.45, 0.014);
+          } else if (info.score > 0){
+            seArpeggio([72, 76, 79, 84], finishAt, 0.09, 0.082, 0.8);
+            seSparkle(finishAt + 0.1, 6, 0.3, 0.011);
+          } else {
+            seArpeggio([72, 76], finishAt, 0.11, 0.05, 0.7);
+          }
+        });
+      }
 
       /* ================= 鍵盤 ================= */
       function isBlack(midi){ return [1,3,6,8,10].indexOf(midi % 12) >= 0; }
@@ -3056,6 +3236,7 @@
           ok: ok, score: state.score, prevScore: fxPrevScore, gained: state.score - fxPrevScore,
           streak: state.streak, chordOk: !!(chordResult && chordResult.ok)
         });
+        seAnswerShown({ ok: ok, streak: state.streak, chordOk: !!(chordResult && chordResult.ok) });
       }
 
       function showResult(){
@@ -3086,6 +3267,7 @@
         updateBestLine();
         showScreen("result");
         fxResultShown({ score: state.score, newBest: isNewBest && state.score > 0, perfect: state.correctCount === TOTAL_Q });
+        seResultShown({ score: state.score, newBest: isNewBest && state.score > 0, perfect: state.correctCount === TOTAL_Q });
       }
 
       function startGame(){
@@ -3121,6 +3303,9 @@
         });
         document.querySelectorAll("#opt-name-keyboard .opt-btn").forEach(function(b){
           b.classList.toggle("selected", b.dataset.nameKb === settingsMemory.nameKeyboard);
+        });
+        document.querySelectorAll("#opt-sound-effects .opt-btn").forEach(function(b){
+          b.classList.toggle("selected", b.dataset.se === settingsMemory.soundEffects);
         });
       }
       document.getElementById("btn-settings").addEventListener("click", function(){
@@ -3177,6 +3362,14 @@
         if (!btn) return;
         if (VALID_NAME_KEYBOARD.indexOf(btn.dataset.nameKb) < 0) return;
         settingsMemory.nameKeyboard = btn.dataset.nameKb;
+        saveSettings();
+        renderSettingsUI();
+      });
+      document.getElementById("opt-sound-effects").addEventListener("click", function(e){
+        var btn = e.target.closest(".opt-btn");
+        if (!btn) return;
+        if (VALID_SOUND_EFFECTS.indexOf(btn.dataset.se) < 0) return;
+        settingsMemory.soundEffects = btn.dataset.se;
         saveSettings();
         renderSettingsUI();
       });
