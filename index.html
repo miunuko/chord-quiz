@@ -386,7 +386,6 @@
         border-color:#D9D9DF;
         cursor:default;
       }
-      .key-white.key-disabled .key-note-label{ color:#A9A9B3; }
       .key-black{
         position:absolute;
         top:0;
@@ -407,7 +406,6 @@
         border-color:#A6A6AF;
         cursor:default;
       }
-      .key-black.key-disabled .key-note-label{ color:#F4F4F6; }
       .kb-hidden{ display:none; }
 
       /* ---------- 基準音ボタン（CとFだけ・問題画面） ---------- */
@@ -492,21 +490,6 @@
         .ref-btn{ width:110px; height:110px; }
         .ref-letter{ font-size:2.1rem; }
         .ref-btns{ gap:14px; }
-      }
-      .key-note-label{
-        position:absolute;
-        left:50%;
-        bottom:6px;
-        transform:translateX(-50%);
-        font-size:.78rem;
-        font-weight:800;
-        pointer-events:none;
-        white-space:nowrap;
-      }
-      .key-black .key-note-label{
-        bottom:5px;
-        color:#FFF;
-        font-size:.62rem;
       }
       .kb.deco{ pointer-events:none; }
       /* コード名クイズの見るだけの鍵盤：押しても音は鳴らず、スクロールも邪魔しない */
@@ -1889,13 +1872,16 @@
       /* ================= 鍵盤 ================= */
       function isBlack(midi){ return [1,3,6,8,10].indexOf(midi % 12) >= 0; }
 
-      /* opts: { playable, highlights: {midi: tintColor}, labels: bool, decoTints: {whiteIndex: color},
+      /* opts: { playable, highlights: {midi: tintColor}, decoTints: {whiteIndex: color},
                  allowedMidis: [midi,...] }
          playable な鍵盤では、鳴らせる鍵だけを有効にする。通常は基準音の設定
          （UI側の判定）で決めるが、allowedMidis が渡された時はその実音高
          （そのオクターブのその鍵）だけを有効にする（答え合わせ画面用：
          基準音設定にかかわらず正解の構成音だけが鳴る）。
-         音声エンジン側では絞り込まないので、和音再生は巻き込まれない */
+         音声エンジン側では絞り込まないので、和音再生は巻き込まれない。
+         鍵盤上に音名は表示しない（B♭がA♯のような固定のシャープ表記と
+         食い違って、合っているのにズレて見えるため）。正しい綴りは
+         構成音チップや回答表示で見せる */
       function buildKeyboard(el, opts){
         opts = opts || {};
         el.innerHTML = "";
@@ -1920,12 +1906,6 @@
               if (opts.highlights && opts.highlights[midi]){
                 w.style.background = opts.highlights[midi];
               }
-              if (opts.labels){
-                var lab = document.createElement("span");
-                lab.className = "key-note-label";
-                lab.textContent = NOTE_NAMES[midi % 12];
-                w.appendChild(lab);
-              }
               if (opts.playable && allowed) attachKey(w, midi);
               whitesWrap.appendChild(w);
             } else {
@@ -1939,13 +1919,6 @@
               if (opts.highlights && opts.highlights[midi]){
                 b.style.background = opts.highlights[midi];
                 b.style.borderColor = opts.highlights[midi];
-              }
-              if (opts.labels){
-                var blab = document.createElement("span");
-                blab.className = "key-note-label";
-                blab.textContent = NOTE_NAMES[midi % 12];
-                if (opts.highlights && opts.highlights[midi]) blab.style.color = "#4A4A55";
-                b.appendChild(blab);
               }
               if (opts.playable && allowed) attachKey(b, midi);
               el.appendChild(b);
@@ -2748,7 +2721,7 @@
         /* 答え合わせの鍵盤は基準音設定にかかわらず、正解の構成音（実音高）だけが鳴る。
            他の鍵は無効表示にし、鍵盤自体は常に出す */
         el.answerKb.classList.remove("kb-hidden");
-        buildKeyboard(el.answerKb, { playable:true, highlights:highlights, labels:true, allowedMidis:notes });
+        buildKeyboard(el.answerKb, { playable:true, highlights:highlights, allowedMidis:notes });
         buildSingleButtons(el.answerSingleRow, true);
         /* 自分の回答は組み立てた順に、自分の綴りのまま表示する */
         el.yourAnswer.innerHTML = "あなたの回答　<span class=\"ya-name\">" +
