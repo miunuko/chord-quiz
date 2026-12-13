@@ -999,6 +999,15 @@
         background:#F2F9EE;
       }
       .settings-back-zone{ margin-top:28px; }
+      .audio-credit{
+        margin:24px 0 0;
+        text-align:center;
+        font-size:.72rem;
+        line-height:1.6;
+        color:var(--ink-soft);
+        font-weight:500;
+      }
+      .audio-credit a{ color:inherit; }
 
       @media (max-width:360px){
         .title-block h1{ font-size:2rem; }
@@ -1483,6 +1492,8 @@
         <div class="settings-back-zone">
           <button type="button" class="btn-sub" id="btn-settings-back">もどる</button>
         </div>
+
+        <p class="audio-credit">ピアノ音源：Salamander Grand Piano V3 by Alexander Holm（<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>、切り取り・変換・音高調整あり）</p>
       </section>
 
       <!-- ② 問題画面 -->
@@ -1915,7 +1926,7 @@
       }
 
       /* ================= オーディオ ================= */
-      var actx = null, masterGain = null;
+      var actx = null, masterGain = null, pianoGain = null;
       function ensureAudio(){
         if (!actx){
           var AC = window.AudioContext || window.webkitAudioContext;
@@ -1943,6 +1954,14 @@
           limiter.release.value = 0.25;
           outGain.connect(limiter);
           limiter.connect(actx.destination);
+          /* 実録ピアノは別バス。合成音用の強いコンプレッサを通すと
+             余韻が持ち上がって濁るため、最終リミッターだけを共有する。
+             ゲイン1.1は試聴で揃えた音量（約+0.8dB）に合わせたもの。
+             効果音と合成音の経路・音量は今までどおり */
+          pianoGain = actx.createGain();
+          pianoGain.gain.value = 1.1;
+          pianoGain.connect(limiter);
+          decodePiano(); /* 先読みしておいた音源を、このエンジンで使える形にする */
         }
         if (actx.state !== "running"){
           try { actx.resume(); } catch (e) {}
@@ -1982,6 +2001,111 @@
         });
         return audioReadyPromise;
       }
+      /* ---- 実録ピアノ（Salamander Grand Piano V3、設定画面とREADMEにクレジット） ----
+         C3〜B4を短3度間隔の9サンプル（中強めのベロシティ）でまかない、
+         音高調整は最大±1半音。ページを開いた時点でファイルだけ先読みし、
+         音声エンジンができた時にデコードする。読み込みやデコードに
+         失敗した音は、今までの合成音（playTone）へ戻して遊べるようにする */
+      var PIANO_SAMPLES = [
+        { midi:48, file:"audio/c3.m4a" }, { midi:51, file:"audio/ds3.m4a" },
+        { midi:54, file:"audio/fs3.m4a" }, { midi:57, file:"audio/a3.m4a" },
+        { midi:60, file:"audio/c4.m4a" }, { midi:63, file:"audio/ds4.m4a" },
+        { midi:66, file:"audio/fs4.m4a" }, { midi:69, file:"audio/a4.m4a" },
+        { midi:72, file:"audio/c5.m4a" }
+      ];
+      var pianoData = {}, pianoBuffers = {};
+      var pianoFetchPromise = null, pianoDecodePromise = null, pianoSettled = false;
+      function preloadPiano(){
+        if (pianoFetchPromise) return pianoFetchPromise;
+        if (!window.fetch){ pianoFetchPromise = Promise.resolve(); return pianoFetchPromise; }
+        pianoFetchPromise = Promise.all(PIANO_SAMPLES.map(function(sample){
+          return fetch(sample.file).then(function(r){
+            if (!r.ok) throw new Error("piano fetch " + r.status);
+            return r.arrayBuffer();
+          }).then(function(data){ pianoData[sample.midi] = data; })
+            .catch(function(){ /* この音だけ合成音へ戻す */ });
+        }));
+        return pianoFetchPromise;
+      }
+      function decodePianoData(data){
+        return new Promise(function(resolve){
+          var done = false;
+          function finish(buf){ if (!done){ done = true; resolve(buf || null); } }
+          try {
+            var p = actx.decodeAudioData(data.slice(0), finish, function(){ finish(null); });
+            if (p && typeof p.then === "function") p.then(finish, function(){ finish(null); });
+          } catch (e) { finish(null); }
+        });
+      }
+      function decodePiano(){
+        if (!actx || pianoDecodePromise) return pianoDecodePromise;
+        pianoDecodePromise = preloadPiano().then(function(){
+          return Promise.all(PIANO_SAMPLES.map(function(sample){
+            var data = pianoData[sample.midi];
+            if (!data) return null;
+            return decodePianoData(data).then(function(buf){
+              if (buf) pianoBuffers[sample.midi] = buf;
+            });
+          }));
+        }).then(function(){ pianoSettled = true; },
+                function(){ pianoSettled = true; });
+        return pianoDecodePromise;
+      }
+      /* 音源の用意ができるまで待つ。待ちすぎたら、その回は合成音で鳴らす
+         （読み込み自体は続けるので、次からはピアノになることがある） */
+      function waitPiano(timeoutMs){
+        if (pianoSettled || !actx) return Promise.resolve();
+        decodePiano();
+        if (!pianoDecodePromise) return Promise.resolve();
+        return Promise.race([
+          pianoDecodePromise,
+          new Promise(function(resolve){ setTimeout(resolve, timeoutMs); })
+        ]);
+      }
+      /* 実録ピアノの1音。fadeStart〜fadeEnd（発音からの秒）でコサインの
+         ダンパーフェードをかける。音源が無い音は null を返し、呼び出し側が
+         合成音へ戻す。返す voice の形は合成音とそろえ、停止処理を共有する */
+      function playPianoTone(midi, peak, when, fadeStart, fadeEnd, onVoiceEnd){
+        var nearest = null;
+        PIANO_SAMPLES.forEach(function(sample){
+          if (!nearest || Math.abs(midi - sample.midi) < Math.abs(midi - nearest.midi)) nearest = sample;
+        });
+        var buf = nearest && pianoBuffers[nearest.midi];
+        if (!buf || !pianoGain) return null;
+        var t = (typeof when === "number") ? when : actx.currentTime;
+        var g = actx.createGain();
+        g.gain.setValueAtTime(peak, t);
+        var curve = new Float32Array(33);
+        for (var i = 0; i < curve.length; i++){
+          curve[i] = peak * 0.5 * (1 + Math.cos(Math.PI * i / (curve.length - 1)));
+        }
+        g.gain.setValueCurveAtTime(curve, t + fadeStart, Math.max(0.01, fadeEnd - fadeStart));
+        g.connect(pianoGain);
+        var src = actx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = Math.pow(2, (midi - nearest.midi) / 12);
+        src.connect(g);
+        var voice = { oscs:[src], gainNode:g, ended:false };
+        liveVoices.push(voice);
+        src.onended = function(){
+          if (voice.ended) return;
+          voice.ended = true;
+          var vi = liveVoices.indexOf(voice);
+          if (vi >= 0) liveVoices.splice(vi, 1);
+          if (onVoiceEnd) onVoiceEnd();
+        };
+        src.start(t);
+        src.stop(t + fadeEnd + 0.05);
+        return voice;
+      }
+      function stopVoiceNow(v){
+        if (!v || v.ended || !actx) return;
+        var now = actx.currentTime;
+        try { v.gainNode.gain.cancelScheduledValues(now); } catch (e) {}
+        try { v.gainNode.gain.setTargetAtTime(0.0001, now, 0.03); } catch (e) {}
+        v.oscs.forEach(function(o){ try { o.stop(now + 0.15); } catch (e) {} });
+      }
+      /* 合成音。ピアノ音源が使えない時のフォールバックとして今までどおり残す */
       function playTone(midi, peak, dur, when, decayScale, onVoiceEnd){
         var t = (typeof when === "number") ? when : actx.currentTime;
         var mid = 0.35 * (decayScale || 1); /* 減衰カーブの中間点も比例させる */
@@ -2039,14 +2163,19 @@
       var refVoices = {};       /* 基準音ボタンで鳴らしている音源（MIDI番号→voice、連打で止め直す用） */
       var chordPlaying = false;
       var chordStartPending = false; /* エンジンの起き上がり待ち（予約前）かどうか */
+      var chordLoadingPiano = false; /* ピアノ音源の読み込み待ちかどうか（ボタン表示用） */
+      var singleVoices = {};    /* 単音タップで鳴らしている音源（同じ音の連打で止め直す用） */
+      var singleSeq = 0, refSeq = {}; /* 読み込み待ちの間に古くなった単音を鳴らさない印 */
       var chordPlaySeq = 0;     /* 再生セッション識別（停止後の遅延コールバック無効化用） */
       function stopChordPlayback(){
         stopSe(); /* 画面遷移などで、鳴っている効果音も残さない */
         chordPlaySeq++;
         chordPlaying = false;
         chordStartPending = false;
+        chordLoadingPiano = false;
         selectionVoice = null;
         refVoices = {};
+        singleVoices = {};
         if (actx){
           var now = actx.currentTime;
           liveVoices.slice().forEach(function(v){
@@ -2066,9 +2195,17 @@
         var seq = ++chordPlaySeq;
         refreshPlayButtons();
         ensureAudioReady().then(function(ok){
-          if (seq !== chordPlaySeq) return; /* 待ち時間中に停止／画面遷移した */
+          if (seq !== chordPlaySeq) return false; /* 待ち時間中に停止／画面遷移した */
+          if (!ok){ chordStartPending = false; refreshPlayButtons(); return false; }
+          /* ピアノ音源がまだなら、鳴るまで待つ（ボタンに読み込み中と出す）。
+             試聴回数は実際に鳴り始めた時にだけ消費する約束は今までどおりで、
+             待ちきれなければその回は合成音で鳴らす */
+          if (!pianoSettled){ chordLoadingPiano = true; refreshPlayButtons(); }
+          return waitPiano(8000).then(function(){ return true; });
+        }).then(function(canPlay){
+          if (!canPlay || seq !== chordPlaySeq) return;
           chordStartPending = false;
-          if (!ok){ refreshPlayButtons(); return; }
+          chordLoadingPiano = false;
           chordPlaying = true;
           refreshPlayButtons();
           var sorted = notes.slice().sort(function(a, b){ return a - b; });
@@ -2090,15 +2227,24 @@
             /* 単音つき：構成音を低い順に1音ずつ単発で */
             sorted.forEach(function(m, i){
               pending++;
-              playTone(m, SEQ_NOTE_PEAK, SEQ_NOTE_DUR, t0 + i * SEQ_STEP, SEQ_NOTE_DUR / 1.8, voiceDone);
+              /* 次の音（最後は和音）の20ms前から70ms後までダンパーで止め、
+                 前の音の余韻が重なって濁らないようにする */
+              var dampAt = (i + 1 < sorted.length) ? SEQ_STEP : SEQ_BEAT;
+              if (!playPianoTone(m, 1.0, t0 + i * SEQ_STEP, dampAt - 0.02, dampAt + 0.07, voiceDone)){
+                playTone(m, SEQ_NOTE_PEAK, SEQ_NOTE_DUR, t0 + i * SEQ_STEP, SEQ_NOTE_DUR / 1.8, voiceDone);
+              }
             });
             /* 1拍空けて和音全体（減衰カーブも倍に比例） */
             chordStart = t0 + (sorted.length - 1) * SEQ_STEP + SEQ_BEAT;
           }
           var per = 0.85 / Math.sqrt(sorted.length);
+          /* ピアノは4音で1音0.708（試聴で確かめた配分）、3音でも体感がそろうよう比例させる */
+          var pianoPer = 1.416 / Math.sqrt(sorted.length);
           sorted.forEach(function(m){
             pending++;
-            playTone(m, per, CHORD_DUR, chordStart, CHORD_DUR / 1.8, voiceDone);
+            if (!playPianoTone(m, pianoPer, chordStart, 3.1, CHORD_DUR, voiceDone)){
+              playTone(m, per, CHORD_DUR, chordStart, CHORD_DUR / 1.8, voiceDone);
+            }
           });
           if (onStarted) onStarted();
           fxChordVisual(seq, sorted, mode, t0, chordStart); /* 演出：見た目だけ */
@@ -2127,10 +2273,19 @@
       function playSingleSound(midi){
         if (!ensureAudio()) return;
         stopSe();
+        var token = ++singleSeq, seq = chordPlaySeq;
         ensureAudioReady().then(function(ok){
-          if (!ok) return;
-          /* 単音タップの減衰は従来（1.4秒）の2倍：持続2.8秒、減衰カーブも2倍に比例 */
-          playTone(midi, 0.8, 2.8, undefined, 2);
+          return ok ? waitPiano(4000).then(function(){ return true; }) : false;
+        }).then(function(canPlay){
+          if (!canPlay || token !== singleSeq || seq !== chordPlaySeq) return;
+          stopVoiceNow(singleVoices[midi]); /* 同じ音の連打では前の音を止めてから */
+          /* 持続は今までどおり2.8秒。ピアノは最後の0.5秒で自然にフェードする */
+          var voice = playPianoTone(midi, 1.0, undefined, 2.3, 2.8, function(){
+            if (singleVoices[midi] === voice) delete singleVoices[midi];
+          }) || playTone(midi, 0.8, 2.8, undefined, 2, function(){
+            if (singleVoices[midi] === voice) delete singleVoices[midi];
+          });
+          singleVoices[midi] = voice;
           fxSingleVisual(midi); /* 演出：答え合わせ画面でだけ鍵を光らせる */
         });
       }
@@ -2143,19 +2298,20 @@
         var v = refVoices[midi];
         if (!v) return;
         delete refVoices[midi];
-        if (v.ended || !actx) return;
-        var now = actx.currentTime;
-        try { v.gainNode.gain.cancelScheduledValues(now); } catch (e) {}
-        try { v.gainNode.gain.setTargetAtTime(0.0001, now, 0.03); } catch (e) {}
-        v.oscs.forEach(function(o){ try { o.stop(now + 0.15); } catch (e) {} });
+        stopVoiceNow(v);
       }
       function playRefTone(midi){
         if (!ensureAudio()) return;
         stopSe();
+        var token = refSeq[midi] = (refSeq[midi] || 0) + 1, seq = chordPlaySeq;
         ensureAudioReady().then(function(ok){
-          if (!ok) return;
+          return ok ? waitPiano(4000).then(function(){ return true; }) : false;
+        }).then(function(canPlay){
+          if (!canPlay || token !== refSeq[midi] || seq !== chordPlaySeq) return;
           stopRefVoice(midi);
-          var voice = playTone(midi, 0.8, 2.8, undefined, 2, function(){
+          var voice = playPianoTone(midi, 1.0, undefined, 2.3, 2.8, function(){
+            if (refVoices[midi] === voice) delete refVoices[midi];
+          }) || playTone(midi, 0.8, 2.8, undefined, 2, function(){
             if (refVoices[midi] === voice) delete refVoices[midi];
           });
           if (voice) refVoices[midi] = voice;
@@ -2579,8 +2735,9 @@
           el.btnPlayAnswer.disabled = true;
           el.btnPlay.classList.add("playing");
           el.btnPlayAnswer.classList.add("playing");
-          if (qLabel) qLabel.textContent = "再生中…";
-          if (aLabel) aLabel.textContent = "再生中…";
+          var busyLabel = chordLoadingPiano ? "音を読み込み中…" : "再生中…";
+          if (qLabel) qLabel.textContent = busyLabel;
+          if (aLabel) aLabel.textContent = busyLabel;
         } else {
           el.btnPlay.disabled = !state.playsUnlimited && state.playsLeft <= 0;
           el.btnPlayAnswer.disabled = false;
@@ -3903,6 +4060,7 @@
       document.addEventListener("pointerdown", function(){
         if (actx && actx.state !== "running") ensureAudioReady();
       }, true);
+      preloadPiano(); /* ピアノ音源のファイルだけ先に読んでおく（デコードはエンジンができてから） */
       loadBest();
       loadSettings();
       renderSettingsUI();
