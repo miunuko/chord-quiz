@@ -416,19 +416,32 @@
         border:1.5px solid #4A4A55;
         box-shadow:none;
       }
-      /* 白鍵の枠は、そのままでは手前に重なる黒鍵に上部・側面を隠されて
-         途切れて見える。塗りは動かさず、同じ枠線だけを黒鍵（z-index:2）より
-         手前に重ねて、輪郭が最後まで囲まれて見えるようにする。
-         白鍵自体に z-index を付けると重なりの文脈ができて枠が外へ出られないので付けない */
-      .key-white.key-correct::before{
-        content:"";
+      /* 白鍵の上部は手前の黒鍵に隠れるので、長方形の枠を手前に出すと
+         黒鍵を貫通して見えてしまう。代わりに、黒鍵が重なっている部分と
+         同じ形の切り欠きを重ね、その縁（黒鍵の側面と下端、丸い角まで）
+         だけを同じ濃いグレーでなぞる。見えている細い上部と広い下部が
+         ひと続きの輪郭になり、線が黒鍵の中を横切ることもない。
+         黒鍵は鍵盤幅の6.4%で境界の中央にあるため、白鍵1枚への重なりは
+         鍵盤幅の3.2%（白鍵幅の44.8%）。切り欠きは鍵盤そのものへ絶対配置し、
+         高さと角の丸みも黒鍵と同じにするので、枠の太さの丸め方に
+         よらず黒鍵の縁にぴたりと重なる */
+      .key-correct-notch{
         position:absolute;
-        inset:-1.5px;
-        border:1.5px solid #4A4A55;
-        border-radius:inherit;
+        top:0;
+        width:3.2%;
+        height:70px;
+        border-bottom:1.5px solid #4A4A55;
         box-shadow:none;
         pointer-events:none;
         z-index:3;
+      }
+      .key-correct-notch.notch-left{
+        border-right:1.5px solid #4A4A55;
+        border-bottom-right-radius:5px;
+      }
+      .key-correct-notch.notch-right{
+        border-left:1.5px solid #4A4A55;
+        border-bottom-left-radius:5px;
       }
       .kb-hidden{ display:none; }
 
@@ -2597,6 +2610,17 @@
               if (opts.highlights && opts.highlights[midi]){
                 w.style.background = opts.highlights[midi];
                 w.classList.add("key-correct");
+                /* 黒鍵が重なる側だけ、その縁をなぞる切り欠きを足す
+                   （形と理由は .key-correct-notch のコメント） */
+                [[midi - 1, "notch-left", whiteIndex / 14 * 100],
+                 [midi + 1, "notch-right", (whiteIndex + 1) / 14 * 100 - 3.2]].forEach(function(side){
+                  if (side[0] < KB_MIN || side[0] > KB_MAX || !isBlack(side[0])) return;
+                  var notch = document.createElement("span");
+                  notch.className = "key-correct-notch " + side[1];
+                  notch.style.left = side[2] + "%";
+                  notch.setAttribute("aria-hidden", "true");
+                  el.appendChild(notch);
+                });
               }
               if (opts.playable && allowed) attachKey(w, midi);
               whitesWrap.appendChild(w);
