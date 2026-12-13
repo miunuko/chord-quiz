@@ -406,6 +406,16 @@
         border-color:#A6A6AF;
         cursor:default;
       }
+      /* 答え合わせの正解鍵：淡い色づけだけだとグレー化した周囲に埋もれるので、
+         白鍵・黒鍵とも黒枠で囲む（黒鍵は上辺も含める）。白鍵は flex で並ぶため
+         枠線自体を太くすると鍵の幅が変わって並びがずれるので、枠線は元の太さの
+         まま黒くし、内側の影を足して見た目 3px の黒枠にする */
+      .key-white.key-correct,
+      .key-black.key-correct{
+        border:1.5px solid #1E1E24;
+        box-shadow:inset 0 0 0 1.5px #1E1E24;
+      }
+      .key-white.key-correct{ z-index:1; }
       .kb-hidden{ display:none; }
 
       /* ---------- 基準音ボタン（CとFだけ・問題画面） ---------- */
@@ -1905,6 +1915,7 @@
               }
               if (opts.highlights && opts.highlights[midi]){
                 w.style.background = opts.highlights[midi];
+                w.classList.add("key-correct");
               }
               if (opts.playable && allowed) attachKey(w, midi);
               whitesWrap.appendChild(w);
@@ -1918,7 +1929,7 @@
               b.style.left = ((whiteIndex + 1) / 14 * 100) + "%";
               if (opts.highlights && opts.highlights[midi]){
                 b.style.background = opts.highlights[midi];
-                b.style.borderColor = opts.highlights[midi];
+                b.classList.add("key-correct");
               }
               if (opts.playable && allowed) attachKey(b, midi);
               el.appendChild(b);
