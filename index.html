@@ -2309,9 +2309,10 @@
         }).then(function(canPlay){
           if (!canPlay || token !== refSeq[midi] || seq !== chordPlaySeq) return;
           stopRefVoice(midi);
-          var voice = playPianoTone(midi, 1.0, undefined, 2.3, 2.8, function(){
+          /* 基準音だけ、和音や確認の単音より少し小さくする */
+          var voice = playPianoTone(midi, 0.8, undefined, 2.3, 2.8, function(){
             if (refVoices[midi] === voice) delete refVoices[midi];
-          }) || playTone(midi, 0.8, 2.8, undefined, 2, function(){
+          }) || playTone(midi, 0.64, 2.8, undefined, 2, function(){
             if (refVoices[midi] === voice) delete refVoices[midi];
           });
           if (voice) refVoices[midi] = voice;
