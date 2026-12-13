@@ -415,7 +415,20 @@
         border:1.5px solid #4A4A55;
         box-shadow:none;
       }
-      .key-white.key-correct{ z-index:1; }
+      /* 白鍵の枠は、そのままでは手前に重なる黒鍵に上部・側面を隠されて
+         途切れて見える。塗りは動かさず、同じ枠線だけを黒鍵（z-index:2）より
+         手前に重ねて、輪郭が最後まで囲まれて見えるようにする。
+         白鍵自体に z-index を付けると重なりの文脈ができて枠が外へ出られないので付けない */
+      .key-white.key-correct::before{
+        content:"";
+        position:absolute;
+        inset:-1.5px;
+        border:1.5px solid #4A4A55;
+        border-radius:inherit;
+        box-shadow:none;
+        pointer-events:none;
+        z-index:3;
+      }
       .kb-hidden{ display:none; }
 
       /* ---------- 基準音ボタン（CとF／Cのみ・問題画面） ---------- */
